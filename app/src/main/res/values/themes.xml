@@ -1,9 +1,12 @@
 <resources>
     <style name="Theme.GoveeWithoutApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">#0284C7</item>
-        <item name="colorPrimaryVariant">#0369A1</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="android:statusBarColor">#0F172A</item>
-        <item name="android:navigationBarColor">#0F172A</item>
+        <item name="colorPrimary">#B7F300</item>
+        <item name="colorPrimaryVariant">#9AD000</item>
+        <item name="colorOnPrimary">#0B0D10</item>
+        <item name="colorSecondary">#B7F300</item>
+        <item name="colorOnSecondary">#0B0D10</item>
+        <item name="android:windowBackground">#0B0D10</item>
+        <item name="android:statusBarColor">#0B0D10</item>
+        <item name="android:navigationBarColor">#0B0D10</item>
     </style>
 </resources>

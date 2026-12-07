@@ -3,11 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="#131C2E"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="6dp"
-    app:strokeColor="#23324D"
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="#16181D"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="0dp"
+    app:strokeColor="#242830"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -16,7 +16,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header row -->
+        <!-- Device Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,14 +27,16 @@
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_icon_glow">
+                android:background="@drawable/bg_icon_glow"
+                android:padding="10dp">
 
                 <ImageView
                     android:id="@+id/imgIcon"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_led_strip" />
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Device icon"
+                    android:src="@drawable/ic_led_strip"
+                    app:tint="#B7F300" />
             </FrameLayout>
 
             <LinearLayout
@@ -47,7 +49,8 @@
                     android:id="@+id/txtName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Govee_H70D2_7F0D"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="#F8FAFC"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -57,28 +60,25 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:fontFamily="monospace"
-                    android:text="C5:55:B6:1D:7F:0D • H70D2"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#8E95A2"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/txtRssi"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#0B1120"
-                android:paddingLeft="10dp"
-                android:paddingTop="4dp"
-                android:paddingRight="10dp"
-                android:paddingBottom="4dp"
-                android:text="-60 dBm"
-                android:textColor="#38BDF8"
+                android:background="#22262E"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:textColor="#B7F300"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Action Pills -->
+        <!-- Action Buttons Row (all single-line, uniform 40dp height) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -87,65 +87,103 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOn"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="ON"
-                android:textColor="#FFFFFF"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:text="Увімк"
+                android:textAllCaps="false"
+                android:textColor="#0B0D10"
                 android:textSize="12sp"
-                app:backgroundTint="#16A34A"
-                app:cornerRadius="19dp" />
+                android:textStyle="bold"
+                app:backgroundTint="#B7F300"
+                app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOff"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="OFF"
-                android:textColor="#FFFFFF"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:text="Вимк"
+                android:textAllCaps="false"
+                android:textColor="#F8FAFC"
                 android:textSize="12sp"
-                app:backgroundTint="#DC2626"
-                app:cornerRadius="19dp" />
+                android:textStyle="bold"
+                app:backgroundTint="#22262E"
+                app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnScenes"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="6dp"
-                android:layout_weight="1.2"
+                android:layout_weight="1"
+                android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
                 android:text="Сцени"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="#F8FAFC"
                 android:textSize="12sp"
-                app:backgroundTint="#7C3AED"
-                app:cornerRadius="19dp" />
+                android:textStyle="bold"
+                app:backgroundTint="#22262E"
+                app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRgbPicker"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1.1"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="RGB..."
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:text="RGB"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="#B7F300"
                 android:textSize="12sp"
-                app:backgroundTint="#1E293B"
-                app:cornerRadius="19dp"
-                app:strokeColor="#334155"
+                android:textStyle="bold"
+                app:backgroundTint="#202715"
+                app:cornerRadius="12dp"
+                app:strokeColor="#3A491C"
                 app:strokeWidth="1dp" />
         </LinearLayout>
 
-        <!-- Circular Color Swatches -->
+        <!-- Color Swatches Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -153,30 +191,88 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchRed" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchOrange" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchYellow" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchGreen" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchCyan" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchBlue" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchPurple" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                <View android:id="@+id/swatchWhite" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:background="@drawable/bg_color_dot" />
-            </FrameLayout>
+            <View
+                android:id="@+id/swatchRed"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_red" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchOrange"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_orange" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchYellow"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_yellow" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchGreen"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_green" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchCyan"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_cyan" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchBlue"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_blue" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchPurple"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_purple" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:id="@+id/swatchWhite"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@drawable/swatch_white" />
         </LinearLayout>
 
         <!-- Brightness Slider -->
@@ -188,52 +284,74 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/txtBriVal"
-                android:layout_width="82dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Яскр: 100%"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
+                android:text="Яскравість"
+                android:textColor="#8E95A2"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <SeekBar
-                android:id="@+id/seekBrightness"
+            <TextView
+                android:id="@+id/txtBriVal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:max="100"
-                android:progress="100"
-                android:progressDrawable="@drawable/bg_seekbar_brightness"
-                android:splitTrack="false"
-                android:thumb="@drawable/bg_thumb" />
+                android:gravity="end"
+                android:text="100%"
+                android:textColor="#B7F300"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/seekBrightness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:max="100"
+            android:progress="100"
+            android:progressDrawable="@drawable/bg_seekbar_brightness"
+            android:splitTrack="false"
+            android:thumb="@drawable/bg_thumb" />
 
         <!-- Color Temp Slider -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/txtTempVal"
-                android:layout_width="82dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Білий: 4500K"
-                android:textColor="#FBBF24"
-                android:textSize="11sp" />
+                android:text="Температура"
+                android:textColor="#8E95A2"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <SeekBar
-                android:id="@+id/seekTemp"
+            <TextView
+                android:id="@+id/txtTempVal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:max="70"
-                android:progress="25"
-                android:progressDrawable="@drawable/bg_seekbar_temp"
-                android:splitTrack="false"
-                android:thumb="@drawable/bg_thumb" />
+                android:gravity="end"
+                android:text="4000K"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/seekTemp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:max="70"
+            android:progress="20"
+            android:progressDrawable="@drawable/bg_seekbar_temp"
+            android:splitTrack="false"
+            android:thumb="@drawable/bg_thumb" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

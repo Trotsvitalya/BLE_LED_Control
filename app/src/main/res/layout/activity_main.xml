@@ -3,162 +3,249 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#090E1A"
-    android:orientation="vertical">
+    android:background="#0B0D10"
+    android:orientation="vertical"
+    android:padding="16dp">
 
-    <!-- Gradient Header -->
+    <!-- Top Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_header_gradient"
-        android:orientation="vertical"
-        android:paddingLeft="18dp"
-        android:paddingTop="18dp"
-        android:paddingRight="18dp"
-        android:paddingBottom="16dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="14dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Govee BLE Пульт"
-                    android:textColor="#F8FAFC"
-                    android:textSize="23sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="336 моделей • 100% локально по BLE"
-                    android:textColor="#94A3B8"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnScan"
+            <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="42dp"
-                android:text="Сканувати"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                app:backgroundTint="#0284C7"
-                app:cornerRadius="21dp" />
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.02"
+                android:text="Govee Control"
+                android:textColor="#F8FAFC"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="336 моделей • Без хмари"
+                android:textColor="#8E95A2"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Master Controls -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAllOn"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Всі ON"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                app:backgroundTint="#16A34A"
-                app:cornerRadius="19dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAllOff"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Всі OFF"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                app:backgroundTint="#DC2626"
-                app:cornerRadius="19dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAllRed"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1.1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Червоний"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                app:backgroundTint="#991B1B"
-                app:cornerRadius="19dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAllRainbow"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1.1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Веселка"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                app:backgroundTint="#7C3AED"
-                app:cornerRadius="19dp" />
-        </LinearLayout>
+            android:background="@drawable/bg_icon_glow"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="BLE"
+            android:textColor="#B7F300"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Empty state -->
+    <!-- Primary Control Card (Reference-inspired) -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp"
+        app:cardBackgroundColor="#16181D"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#242830"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Швидке керування всіма"
+                android:textColor="#8E95A2"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- Uniform 4-button row (no text wrapping) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAllOn"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:text="Увімк"
+                    android:textAllCaps="false"
+                    android:textColor="#F8FAFC"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#22262E"
+                    app:cornerRadius="12dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAllOff"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:text="Вимк"
+                    android:textAllCaps="false"
+                    android:textColor="#F8FAFC"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#22262E"
+                    app:cornerRadius="12dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAllRed"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:text="Червон."
+                    android:textAllCaps="false"
+                    android:textColor="#FCA5A5"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#2B181C"
+                    app:cornerRadius="12dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAllRainbow"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:text="Веселка"
+                    android:textAllCaps="false"
+                    android:textColor="#B7F300"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#202715"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#3A491C"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <!-- Primary Neon Lime Pill CTA -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScan"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="12dp"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="Сканувати BLE"
+                android:textAllCaps="false"
+                android:textColor="#0B0D10"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#B7F300"
+                app:cornerRadius="23dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Empty State -->
     <TextView
         android:id="@+id/txtEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="28dp"
-        android:text="Пошук стрічок Govee поруч...\nПереконайтеся, що Bluetooth увімкнений."
-        android:textColor="#64748B"
+        android:text="Натисніть «Сканувати BLE», щоб знайти ваші стрічки та гірлянди Govee"
+        android:textColor="#6B7280"
         android:textSize="14sp" />
 
+    <!-- Device List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerDevices"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:padding="14dp" />
+        android:paddingBottom="6dp" />
 
-    <!-- Sleek Log Console -->
-    <TextView
-        android:id="@+id/txtLog"
+    <!-- Bottom Status Pill -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:background="#050811"
-        android:fontFamily="monospace"
-        android:paddingLeft="14dp"
-        android:paddingTop="8dp"
-        android:paddingRight="14dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="vertical"
-        android:text="[Готово] Натисніть Сканувати..."
-        android:textColor="#64748B"
-        android:textSize="11sp" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:cardBackgroundColor="#16181D"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#242830"
+        app:strokeWidth="1dp">
+
+        <TextView
+            android:id="@+id/txtLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
+            android:text="Готовий до сканування"
+            android:textColor="#8E95A2"
+            android:textSize="12sp" />
+    </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>
