@@ -35,8 +35,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="Device icon"
-                    android:src="@drawable/ic_led_strip"
-                    app:tint="#B7F300" />
+                    android:src="@drawable/ic_led_strip" />
             </FrameLayout>
 
             <LinearLayout
@@ -71,8 +70,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="#22262E"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
                 android:textColor="#B7F300"
                 android:textSize="11sp"
                 android:textStyle="bold" />
