@@ -173,7 +173,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:text="RGB"
+                android:text="Колір"
                 android:textAllCaps="false"
                 android:textColor="#B7F300"
                 android:textSize="12sp"

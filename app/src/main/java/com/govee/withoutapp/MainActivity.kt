@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
@@ -160,45 +161,209 @@ class MainActivity : AppCompatActivity() {
     private fun showRgbDialog(d: GoveeDeviceItem) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
+            setBackgroundColor(Color.parseColor("#16181D"))
+            setPadding(48, 32, 48, 16)
+        }
+
+        val modeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 20 }
+        }
+        val btnModeRgb = Button(this).apply {
+            text = "RGB"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, 100, 1f).apply { marginEnd = 12 }
+        }
+        val btnModeHsv = Button(this).apply {
+            text = "HSV"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, 100, 1f)
+        }
+        modeRow.addView(btnModeRgb)
+        modeRow.addView(btnModeHsv)
+
+        val previewDrawable = GradientDrawable().apply {
+            cornerRadius = 28f
+            setColor(Color.rgb(255, 0, 0))
+            setStroke(2, Color.parseColor("#242830"))
         }
         val preview = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 90)
-            setBackgroundColor(Color.rgb(255, 0, 0))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 110)
+            background = previewDrawable
         }
         val txtHex = TextView(this).apply {
-            text = "#FF0000 (255, 0, 0)"
-            setPadding(0, 12, 0, 12)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            textSize = 13f
+            setPadding(0, 16, 0, 16)
         }
-        var r = 255; var g = 0; var b = 0
-        fun refresh() {
-            preview.setBackgroundColor(Color.rgb(r, g, b))
-            txtHex.text = String.format("#%02X%02X%02X (%d, %d, %d)", r, g, b, r, g, b)
+
+        val rgbContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val hsvContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
         }
-        fun makeSlider(label: String, init: Int, onChange: (Int) -> Unit): SeekBar {
-            box.addView(TextView(this).apply { text = label })
+
+        var r = 255
+        var g = 0
+        var b = 0
+        val hsv = floatArrayOf(0f, 1f, 1f)
+        var updating = false
+
+        fun styleModeButtons(isHsv: Boolean) {
+            val activeBg = GradientDrawable().apply {
+                cornerRadius = 24f
+                setColor(Color.parseColor("#B7F300"))
+            }
+            val inactiveBg = GradientDrawable().apply {
+                cornerRadius = 24f
+                setColor(Color.parseColor("#22262E"))
+            }
+            if (isHsv) {
+                btnModeHsv.background = activeBg
+                btnModeHsv.setTextColor(Color.parseColor("#0B0D10"))
+                btnModeRgb.background = inactiveBg
+                btnModeRgb.setTextColor(Color.parseColor("#F8FAFC"))
+                rgbContainer.visibility = View.GONE
+                hsvContainer.visibility = View.VISIBLE
+            } else {
+                btnModeRgb.background = activeBg
+                btnModeRgb.setTextColor(Color.parseColor("#0B0D10"))
+                btnModeHsv.background = inactiveBg
+                btnModeHsv.setTextColor(Color.parseColor("#F8FAFC"))
+                hsvContainer.visibility = View.GONE
+                rgbContainer.visibility = View.VISIBLE
+            }
+        }
+
+        fun refreshReadout() {
+            previewDrawable.setColor(Color.rgb(r, g, b))
+            txtHex.text = String.format(
+                "#%02X%02X%02X • RGB(%d,%d,%d) • HSV(%d°,%d%%,%d%%)",
+                r, g, b, r, g, b,
+                hsv[0].toInt(), (hsv[1] * 100).toInt(), (hsv[2] * 100).toInt()
+            )
+        }
+
+        fun makeSlider(
+            parent: LinearLayout,
+            label: String,
+            maxVal: Int,
+            init: Int,
+            customTrack: Int? = null,
+            onChange: (Int) -> Unit
+        ): Pair<SeekBar, TextView> {
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, 8, 0, 2)
+            }
+            val lbl = TextView(this).apply {
+                text = label
+                setTextColor(Color.parseColor("#8E95A2"))
+                textSize = 12f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val valView = TextView(this).apply {
+                text = init.toString()
+                setTextColor(Color.parseColor("#B7F300"))
+                textSize = 12f
+            }
+            header.addView(lbl)
+            header.addView(valView)
+            parent.addView(header)
+
             val sb = SeekBar(this).apply {
-                max = 255
+                max = maxVal
                 progress = init
+                if (customTrack != null) {
+                    progressDrawable = ContextCompat.getDrawable(this@MainActivity, customTrack)
+                }
+                thumb = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_thumb)
+                splitTrack = false
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                        onChange(p); refresh()
+                        if (!updating) onChange(p)
                     }
                     override fun onStartTrackingTouch(s: SeekBar?) {}
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
-            box.addView(sb)
-            return sb
+            parent.addView(sb)
+            return sb to valView
         }
+
+        lateinit var sbR: SeekBar; lateinit var txtR: TextView
+        lateinit var sbG: SeekBar; lateinit var txtG: TextView
+        lateinit var sbB: SeekBar; lateinit var txtB: TextView
+        lateinit var sbH: SeekBar; lateinit var txtH: TextView
+        lateinit var sbS: SeekBar; lateinit var txtS: TextView
+        lateinit var sbV: SeekBar; lateinit var txtV: TextView
+
+        fun syncFromRgb() {
+            updating = true
+            Color.RGBToHSV(r, g, b, hsv)
+            sbH.progress = hsv[0].toInt()
+            sbS.progress = (hsv[1] * 100).toInt()
+            sbV.progress = (hsv[2] * 100).toInt()
+            txtR.text = r.toString()
+            txtG.text = g.toString()
+            txtB.text = b.toString()
+            txtH.text = "${hsv[0].toInt()}°"
+            txtS.text = "${(hsv[1] * 100).toInt()}%"
+            txtV.text = "${(hsv[2] * 100).toInt()}%"
+            updating = false
+            refreshReadout()
+        }
+
+        fun syncFromHsv() {
+            updating = true
+            val c = Color.HSVToColor(hsv)
+            r = Color.red(c)
+            g = Color.green(c)
+            b = Color.blue(c)
+            sbR.progress = r
+            sbG.progress = g
+            sbB.progress = b
+            txtR.text = r.toString()
+            txtG.text = g.toString()
+            txtB.text = b.toString()
+            txtH.text = "${hsv[0].toInt()}°"
+            txtS.text = "${(hsv[1] * 100).toInt()}%"
+            txtV.text = "${(hsv[2] * 100).toInt()}%"
+            updating = false
+            refreshReadout()
+        }
+
+        makeSlider(rgbContainer, "Red (R)", 255, r) { r = it; syncFromRgb() }.also { sbR = it.first; txtR = it.second }
+        makeSlider(rgbContainer, "Green (G)", 255, g) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
+        makeSlider(rgbContainer, "Blue (B)", 255, b) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
+
+        makeSlider(hsvContainer, "Відтінок (Hue)", 360, 0, R.drawable.bg_seekbar_hue) {
+            hsv[0] = it.toFloat(); syncFromHsv()
+        }.also { sbH = it.first; txtH = it.second }
+        makeSlider(hsvContainer, "Насиченість (Saturation)", 100, 100) {
+            hsv[1] = it / 100f; syncFromHsv()
+        }.also { sbS = it.first; txtS = it.second }
+        makeSlider(hsvContainer, "Яскравість (Value)", 100, 100) {
+            hsv[2] = it / 100f; syncFromHsv()
+        }.also { sbV = it.first; txtV = it.second }
+
+        btnModeRgb.setOnClickListener { styleModeButtons(false) }
+        btnModeHsv.setOnClickListener { styleModeButtons(true) }
+
+        box.addView(modeRow)
         box.addView(preview)
         box.addView(txtHex)
-        makeSlider("Red (R)", r) { r = it }
-        makeSlider("Green (G)", g) { g = it }
-        makeSlider("Blue (B)", b) { b = it }
+        box.addView(rgbContainer)
+        box.addView(hsvContainer)
+
+        styleModeButtons(true)
+        syncFromRgb()
 
         AlertDialog.Builder(this)
-            .setTitle("${d.name} — Кастомний RGB")
+            .setTitle("${d.name} — Колір (HSV / RGB)")
             .setView(box)
             .setPositiveButton("Застосувати") { _, _ -> sendColor(d, r, g, b) }
             .setNegativeButton("Скасувати", null)
