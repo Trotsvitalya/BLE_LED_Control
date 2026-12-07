@@ -196,7 +196,7 @@
                 android:id="@+id/swatchRed"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_red" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -207,7 +207,7 @@
                 android:id="@+id/swatchOrange"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_orange" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -218,7 +218,7 @@
                 android:id="@+id/swatchYellow"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_yellow" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -229,7 +229,7 @@
                 android:id="@+id/swatchGreen"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_green" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -240,7 +240,7 @@
                 android:id="@+id/swatchCyan"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_cyan" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -251,7 +251,7 @@
                 android:id="@+id/swatchBlue"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_blue" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -262,7 +262,7 @@
                 android:id="@+id/swatchPurple"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_purple" />
+                android:background="@drawable/bg_color_dot" />
 
             <Space
                 android:layout_width="0dp"
@@ -273,7 +273,7 @@
                 android:id="@+id/swatchWhite"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="@drawable/swatch_white" />
+                android:background="@drawable/bg_color_dot" />
         </LinearLayout>
 
         <!-- Brightness Slider -->
