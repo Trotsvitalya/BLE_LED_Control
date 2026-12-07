@@ -2,6 +2,7 @@ package com.govee.withoutapp
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var ble: GoveeBleManager
     private lateinit var txtLog: TextView
+    private lateinit var txtEmpty: TextView
     private var devices: List<GoveeDeviceItem> = emptyList()
     private lateinit var adapter: DeviceAdapter
 
@@ -44,6 +46,7 @@ class MainActivity : AppCompatActivity() {
 
         txtLog = findViewById(R.id.txtLog)
         txtLog.movementMethod = ScrollingMovementMethod()
+        txtEmpty = findViewById(R.id.txtEmpty)
 
         val recycler = findViewById<RecyclerView>(R.id.recyclerDevices)
         recycler.layoutManager = LinearLayoutManager(this)
@@ -55,6 +58,7 @@ class MainActivity : AppCompatActivity() {
             onLog = { msg -> runOnUiThread { appendLog(msg) } },
             onDevicesUpdated = { list ->
                 devices = list
+                txtEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
                 adapter.notifyDataSetChanged()
             }
         )
@@ -217,13 +221,14 @@ class MainActivity : AppCompatActivity() {
             val btnOff: Button = v.findViewById(R.id.btnOff)
             val btnScenes: Button = v.findViewById(R.id.btnScenes)
             val btnRgbPicker: Button = v.findViewById(R.id.btnRgbPicker)
-            val btnRed: Button = v.findViewById(R.id.btnRed)
-            val btnGreen: Button = v.findViewById(R.id.btnGreen)
-            val btnBlue: Button = v.findViewById(R.id.btnBlue)
-            val btnYellow: Button = v.findViewById(R.id.btnYellow)
-            val btnCyan: Button = v.findViewById(R.id.btnCyan)
-            val btnPurple: Button = v.findViewById(R.id.btnPurple)
-            val btnWhite: Button = v.findViewById(R.id.btnWhite)
+            val swatchRed: View = v.findViewById(R.id.swatchRed)
+            val swatchOrange: View = v.findViewById(R.id.swatchOrange)
+            val swatchYellow: View = v.findViewById(R.id.swatchYellow)
+            val swatchGreen: View = v.findViewById(R.id.swatchGreen)
+            val swatchCyan: View = v.findViewById(R.id.swatchCyan)
+            val swatchBlue: View = v.findViewById(R.id.swatchBlue)
+            val swatchPurple: View = v.findViewById(R.id.swatchPurple)
+            val swatchWhite: View = v.findViewById(R.id.swatchWhite)
             val seekBrightness: SeekBar = v.findViewById(R.id.seekBrightness)
             val seekTemp: SeekBar = v.findViewById(R.id.seekTemp)
         }
@@ -240,8 +245,8 @@ class MainActivity : AppCompatActivity() {
             val isIcicle = d.name.contains("H70D", ignoreCase = true)
             h.imgIcon.setImageResource(if (isIcicle) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
             h.txtName.text = d.name
-            val segInfo = if (d.spec.segments > 0) " | ${d.spec.segments} seg" else ""
-            h.txtMeta.text = "${d.address} | ${d.sku ?: "Govee"} (${d.spec.scheme}$segInfo)"
+            val segInfo = if (d.spec.segments > 0) " • ${d.spec.segments} seg" else ""
+            h.txtMeta.text = "${d.address} • ${d.sku ?: "Govee"} (${d.spec.scheme}$segInfo)"
             h.txtRssi.text = "${d.rssi} dBm"
 
             h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true))) }
@@ -249,13 +254,21 @@ class MainActivity : AppCompatActivity() {
             h.btnScenes.setOnClickListener { showScenesDialog(d) }
             h.btnRgbPicker.setOnClickListener { showRgbDialog(d) }
 
-            h.btnRed.setOnClickListener { sendColor(d, 255, 0, 0) }
-            h.btnGreen.setOnClickListener { sendColor(d, 0, 255, 0) }
-            h.btnBlue.setOnClickListener { sendColor(d, 0, 0, 255) }
-            h.btnYellow.setOnClickListener { sendColor(d, 255, 200, 0) }
-            h.btnCyan.setOnClickListener { sendColor(d, 0, 255, 255) }
-            h.btnPurple.setOnClickListener { sendColor(d, 180, 0, 255) }
-            h.btnWhite.setOnClickListener { sendColor(d, 255, 255, 255) }
+            val swatches = listOf(
+                Triple(h.swatchRed, 255, Pair(0, 0)),
+                Triple(h.swatchOrange, 255, Pair(110, 0)),
+                Triple(h.swatchYellow, 255, Pair(210, 0)),
+                Triple(h.swatchGreen, 0, Pair(255, 0)),
+                Triple(h.swatchCyan, 0, Pair(255, 255)),
+                Triple(h.swatchBlue, 0, Pair(80, 255)),
+                Triple(h.swatchPurple, 180, Pair(0, 255)),
+                Triple(h.swatchWhite, 255, Pair(255, 255))
+            )
+            for ((view, r, gb) in swatches) {
+                val (g, b) = gb
+                view.backgroundTintList = ColorStateList.valueOf(Color.rgb(r, g, b))
+                view.setOnClickListener { sendColor(d, r, g, b) }
+            }
 
             h.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
