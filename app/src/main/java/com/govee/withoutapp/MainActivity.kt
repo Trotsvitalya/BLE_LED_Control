@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -158,11 +159,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
     private fun showRgbDialog(d: GoveeDeviceItem) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#16181D"))
-            setPadding(48, 32, 48, 16)
+            setPadding(dp(20), dp(16), dp(20), dp(8))
         }
 
         val modeRow = LinearLayout(this).apply {
@@ -170,34 +173,38 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 20 }
+            ).apply { bottomMargin = dp(12) }
         }
-        val btnModeRgb = Button(this).apply {
+        val btnModeRgb = TextView(this).apply {
             text = "RGB"
-            isAllCaps = false
-            layoutParams = LinearLayout.LayoutParams(0, 100, 1f).apply { marginEnd = 12 }
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) }
         }
-        val btnModeHsv = Button(this).apply {
+        val btnModeHsv = TextView(this).apply {
             text = "HSV"
-            isAllCaps = false
-            layoutParams = LinearLayout.LayoutParams(0, 100, 1f)
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
         }
         modeRow.addView(btnModeRgb)
         modeRow.addView(btnModeHsv)
 
         val previewDrawable = GradientDrawable().apply {
-            cornerRadius = 28f
+            cornerRadius = dp(10).toFloat()
             setColor(Color.rgb(255, 0, 0))
-            setStroke(2, Color.parseColor("#242830"))
+            setStroke(dp(1), Color.parseColor("#242830"))
         }
         val preview = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 110)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44))
             background = previewDrawable
         }
         val txtHex = TextView(this).apply {
             setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 13f
-            setPadding(0, 16, 0, 16)
+            textSize = 12f
+            setPadding(0, dp(10), 0, dp(10))
         }
 
         val rgbContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -214,11 +221,11 @@ class MainActivity : AppCompatActivity() {
 
         fun styleModeButtons(isHsv: Boolean) {
             val activeBg = GradientDrawable().apply {
-                cornerRadius = 24f
+                cornerRadius = dp(12).toFloat()
                 setColor(Color.parseColor("#B7F300"))
             }
             val inactiveBg = GradientDrawable().apply {
-                cornerRadius = 24f
+                cornerRadius = dp(12).toFloat()
                 setColor(Color.parseColor("#22262E"))
             }
             if (isHsv) {
@@ -238,6 +245,32 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        fun makeGradientBar(colors: IntArray): GradientDrawable {
+            return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors).apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(2).toFloat()
+            }
+        }
+
+        fun makeBarThumb(): GradientDrawable {
+            return GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setSize(dp(3), dp(32))
+                setColor(Color.parseColor("#E5E7EB"))
+                setStroke(1, Color.parseColor("#4B5563"))
+            }
+        }
+
+        val hueColors = intArrayOf(
+            Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED
+        )
+        val hueBar = makeGradientBar(hueColors)
+        val satBar = makeGradientBar(intArrayOf(Color.WHITE, Color.RED))
+        val valBar = makeGradientBar(intArrayOf(Color.BLACK, Color.RED))
+        val rBar = makeGradientBar(intArrayOf(Color.BLACK, Color.RED))
+        val gBar = makeGradientBar(intArrayOf(Color.BLACK, Color.GREEN))
+        val bBar = makeGradientBar(intArrayOf(Color.BLACK, Color.BLUE))
+
         fun refreshReadout() {
             previewDrawable.setColor(Color.rgb(r, g, b))
             txtHex.text = String.format(
@@ -245,19 +278,25 @@ class MainActivity : AppCompatActivity() {
                 r, g, b, r, g, b,
                 hsv[0].toInt(), (hsv[1] * 100).toInt(), (hsv[2] * 100).toInt()
             )
+            val satStart = Color.HSVToColor(floatArrayOf(hsv[0], 0f, hsv[2]))
+            val satEnd = Color.HSVToColor(floatArrayOf(hsv[0], 1f, hsv[2]))
+            satBar.colors = intArrayOf(satStart, satEnd)
+
+            val valEnd = Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], 1f))
+            valBar.colors = intArrayOf(Color.BLACK, valEnd)
         }
 
-        fun makeSlider(
+        fun makeGradientSlider(
             parent: LinearLayout,
             label: String,
             maxVal: Int,
             init: Int,
-            customTrack: Int? = null,
+            barDrawable: GradientDrawable,
             onChange: (Int) -> Unit
         ): Pair<SeekBar, TextView> {
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 8, 0, 2)
+                setPadding(0, dp(6), 0, dp(2))
             }
             val lbl = TextView(this).apply {
                 text = label
@@ -274,13 +313,19 @@ class MainActivity : AppCompatActivity() {
             header.addView(valView)
             parent.addView(header)
 
+            val emptyProgress = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
             val sb = SeekBar(this).apply {
                 max = maxVal
                 progress = init
-                if (customTrack != null) {
-                    progressDrawable = ContextCompat.getDrawable(this@MainActivity, customTrack)
-                }
-                thumb = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_thumb)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(32)
+                ).apply { bottomMargin = dp(4) }
+                setPadding(dp(2), 0, dp(2), 0)
+                background = barDrawable
+                progressDrawable = emptyProgress
+                thumb = makeBarThumb()
+                thumbOffset = dp(1)
                 splitTrack = false
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -336,17 +381,17 @@ class MainActivity : AppCompatActivity() {
             refreshReadout()
         }
 
-        makeSlider(rgbContainer, "Red (R)", 255, r) { r = it; syncFromRgb() }.also { sbR = it.first; txtR = it.second }
-        makeSlider(rgbContainer, "Green (G)", 255, g) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
-        makeSlider(rgbContainer, "Blue (B)", 255, b) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
+        makeGradientSlider(rgbContainer, "Red (R)", 255, r, rBar) { r = it; syncFromRgb() }.also { sbR = it.first; txtR = it.second }
+        makeGradientSlider(rgbContainer, "Green (G)", 255, g, gBar) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
+        makeGradientSlider(rgbContainer, "Blue (B)", 255, b, bBar) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
 
-        makeSlider(hsvContainer, "Відтінок (Hue)", 360, 0, R.drawable.bg_seekbar_hue) {
+        makeGradientSlider(hsvContainer, "Відтінок (Hue)", 360, 0, hueBar) {
             hsv[0] = it.toFloat(); syncFromHsv()
         }.also { sbH = it.first; txtH = it.second }
-        makeSlider(hsvContainer, "Насиченість (Saturation)", 100, 100) {
+        makeGradientSlider(hsvContainer, "Насиченість (Saturation)", 100, 100, satBar) {
             hsv[1] = it / 100f; syncFromHsv()
         }.also { sbS = it.first; txtS = it.second }
-        makeSlider(hsvContainer, "Яскравість (Value)", 100, 100) {
+        makeGradientSlider(hsvContainer, "Яскравість (Value)", 100, 100, valBar) {
             hsv[2] = it / 100f; syncFromHsv()
         }.also { sbV = it.first; txtV = it.second }
 
