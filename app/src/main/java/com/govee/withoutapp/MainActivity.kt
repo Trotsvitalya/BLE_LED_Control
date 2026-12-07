@@ -2,6 +2,7 @@ package com.govee.withoutapp
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
@@ -9,9 +10,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -65,6 +69,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnAllRed).setOnClickListener {
             devices.forEach { d -> sendColor(d, 255, 0, 0) }
         }
+        findViewById<Button>(R.id.btnAllRainbow).setOnClickListener {
+            devices.forEach { d -> sendRainbowOrScene(d) }
+        }
 
         ensurePermsAndScan()
     }
@@ -85,33 +92,144 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int) {
+    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, mask: Int = 0x03FF) {
         val colorPkt = if (d.isH70D2) {
-            GoveePackets.colorRgbic10(r, g, b)
+            GoveePackets.colorRgbic(r, g, b, mask)
         } else {
             GoveePackets.colorStandard(r, g, b)
         }
         ble.enqueuePackets(d, listOf(GoveePackets.power(true), colorPkt))
     }
 
+    private fun sendRainbowOrScene(d: GoveeDeviceItem) {
+        if (d.isH70D2) {
+            val pkts = ArrayList<ByteArray>()
+            pkts.add(GoveePackets.power(true))
+            pkts.addAll(GoveePackets.rainbow10Segments())
+            ble.enqueuePackets(d, pkts)
+        } else {
+            ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.sceneLegacy(0x11)))
+        }
+    }
+
+    private fun showScenesDialog(d: GoveeDeviceItem) {
+        if (d.isH70D2) {
+            val options = arrayOf(
+                "10-сегментна Веселка",
+                "Сегменти 1–5 Червоний, 6–10 Синій",
+                "Сегменти 1–5 Зелений, 6–10 Фіолетовий",
+                "Тепле золото (Всі 10)"
+            )
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — RGBIC Ефекти")
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> sendRainbowOrScene(d)
+                        1 -> ble.enqueuePackets(
+                            d,
+                            listOf(
+                                GoveePackets.power(true),
+                                GoveePackets.colorRgbic(255, 0, 0, 0x001F),
+                                GoveePackets.colorRgbic(0, 80, 255, 0x03E0)
+                            )
+                        )
+                        2 -> ble.enqueuePackets(
+                            d,
+                            listOf(
+                                GoveePackets.power(true),
+                                GoveePackets.colorRgbic(0, 255, 80, 0x001F),
+                                GoveePackets.colorRgbic(180, 0, 255, 0x03E0)
+                            )
+                        )
+                        3 -> sendColor(d, 255, 160, 20)
+                    }
+                }
+                .show()
+        } else {
+            val names = GoveePackets.LEGACY_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — Вбудовані сцени")
+                .setItems(names) { _, which ->
+                    val sceneId = GoveePackets.LEGACY_SCENES[which].second
+                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.sceneLegacy(sceneId)))
+                }
+                .show()
+        }
+    }
+
+    private fun showRgbDialog(d: GoveeDeviceItem) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 12)
+        }
+        val preview = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 90)
+            setBackgroundColor(Color.rgb(255, 0, 0))
+        }
+        val txtHex = TextView(this).apply {
+            text = "#FF0000 (255, 0, 0)"
+            setPadding(0, 12, 0, 12)
+        }
+        var r = 255; var g = 0; var b = 0
+        fun refresh() {
+            preview.setBackgroundColor(Color.rgb(r, g, b))
+            txtHex.text = String.format("#%02X%02X%02X (%d, %d, %d)", r, g, b, r, g, b)
+        }
+        fun makeSlider(label: String, init: Int, onChange: (Int) -> Unit): SeekBar {
+            box.addView(TextView(this).apply { text = label })
+            val sb = SeekBar(this).apply {
+                max = 255
+                progress = init
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                        onChange(p); refresh()
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                })
+            }
+            box.addView(sb)
+            return sb
+        }
+        box.addView(preview)
+        box.addView(txtHex)
+        makeSlider("Red (R)", r) { r = it }
+        makeSlider("Green (G)", g) { g = it }
+        makeSlider("Blue (B)", b) { b = it }
+
+        AlertDialog.Builder(this)
+            .setTitle("${d.name} — Кастомний RGB")
+            .setView(box)
+            .setPositiveButton("Застосувати") { _, _ -> sendColor(d, r, g, b) }
+            .setNegativeButton("Скасувати", null)
+            .show()
+    }
+
     private fun appendLog(msg: String) {
-        txtLog.text = "$msg\n${txtLog.text}".take(2000)
+        txtLog.text = "$msg\n${txtLog.text}".take(2500)
     }
 
     inner class DeviceAdapter : RecyclerView.Adapter<DeviceAdapter.VH>() {
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val imgIcon: ImageView = v.findViewById(R.id.imgIcon)
             val txtName: TextView = v.findViewById(R.id.txtName)
             val txtMeta: TextView = v.findViewById(R.id.txtMeta)
             val txtRssi: TextView = v.findViewById(R.id.txtRssi)
+            val txtBriVal: TextView = v.findViewById(R.id.txtBriVal)
+            val txtTempVal: TextView = v.findViewById(R.id.txtTempVal)
             val btnOn: Button = v.findViewById(R.id.btnOn)
             val btnOff: Button = v.findViewById(R.id.btnOff)
+            val btnScenes: Button = v.findViewById(R.id.btnScenes)
+            val btnRgbPicker: Button = v.findViewById(R.id.btnRgbPicker)
             val btnRed: Button = v.findViewById(R.id.btnRed)
             val btnGreen: Button = v.findViewById(R.id.btnGreen)
             val btnBlue: Button = v.findViewById(R.id.btnBlue)
             val btnYellow: Button = v.findViewById(R.id.btnYellow)
+            val btnCyan: Button = v.findViewById(R.id.btnCyan)
             val btnPurple: Button = v.findViewById(R.id.btnPurple)
             val btnWhite: Button = v.findViewById(R.id.btnWhite)
             val seekBrightness: SeekBar = v.findViewById(R.id.seekBrightness)
+            val seekTemp: SeekBar = v.findViewById(R.id.seekTemp)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -123,24 +241,43 @@ class MainActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(h: VH, pos: Int) {
             val d = devices[pos]
+            h.imgIcon.setImageResource(if (d.isH70D2) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
             h.txtName.text = d.name
             h.txtMeta.text = "${d.address} | ${if (d.isH70D2) "RGBIC 10-seg (FF03)" else "Standard (0x02)"}"
             h.txtRssi.text = "${d.rssi} dBm"
 
             h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true))) }
             h.btnOff.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(false))) }
+            h.btnScenes.setOnClickListener { showScenesDialog(d) }
+            h.btnRgbPicker.setOnClickListener { showRgbDialog(d) }
+
             h.btnRed.setOnClickListener { sendColor(d, 255, 0, 0) }
             h.btnGreen.setOnClickListener { sendColor(d, 0, 255, 0) }
             h.btnBlue.setOnClickListener { sendColor(d, 0, 0, 255) }
             h.btnYellow.setOnClickListener { sendColor(d, 255, 200, 0) }
+            h.btnCyan.setOnClickListener { sendColor(d, 0, 255, 255) }
             h.btnPurple.setOnClickListener { sendColor(d, 180, 0, 255) }
             h.btnWhite.setOnClickListener { sendColor(d, 255, 255, 255) }
 
             h.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {}
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    h.txtBriVal.text = "Яскр: ${p.coerceAtLeast(1)}%"
+                }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
                     ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.isH70D2)))
+                }
+            })
+
+            h.seekTemp.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    val k = 2000 + p * 100
+                    h.txtTempVal.text = "Білий: ${k}K"
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar) {
+                    val k = 2000 + sb.progress * 100
+                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.colorTemp(k, d.isH70D2)))
                 }
             })
         }
