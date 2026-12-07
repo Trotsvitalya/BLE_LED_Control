@@ -6,6 +6,7 @@ import android.bluetooth.le.*
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelUuid
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -14,7 +15,8 @@ data class GoveeDeviceItem(
     val name: String,
     val rssi: Int,
     val device: BluetoothDevice,
-    val isH70D2: Boolean = name.contains("H70D", ignoreCase = true)
+    val sku: String?,
+    val spec: GoveeModelSpec
 )
 
 @SuppressLint("MissingPermission")
@@ -34,20 +36,29 @@ class GoveeBleManager(
     private val queue = ConcurrentLinkedQueue<WriteJob>()
     private var busy = false
 
+    private val goveeSvcUuid = ParcelUuid.fromString(GoveePackets.GOVEE_SERVICE_UUID)
+
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val dev = result.device ?: return
             val name = result.scanRecord?.deviceName ?: dev.name ?: ""
             val low = name.lowercase()
             val hasGoveeMfg = result.scanRecord?.getManufacturerSpecificData(0x8843) != null
-            if (!hasGoveeMfg && !listOf("govee", "ihoment", "minger", "h70", "h61").any { low.contains(it) }) {
-                return
-            }
+            val hasGoveeUuid = result.scanRecord?.serviceUuids?.contains(goveeSvcUuid) == true
+            val nameMatch = listOf("govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60")
+                .any { low.contains(it) }
+
+            if (!hasGoveeMfg && !hasGoveeUuid && !nameMatch) return
+
+            val sku = GoveeDeviceCatalog.extractSku(name)
+            val spec = GoveeDeviceCatalog.specFor(name)
             val item = GoveeDeviceItem(
                 address = dev.address,
                 name = name.ifEmpty { "Govee (${dev.address})" },
                 rssi = result.rssi,
-                device = dev
+                device = dev,
+                sku = sku,
+                spec = spec
             )
             foundMap[dev.address] = item
             mainHandler.post {
@@ -145,7 +156,7 @@ class GoveeBleManager(
                 characteristic: BluetoothGattCharacteristic,
                 status: Int
             ) {
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 80)
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 65)
             }
 
             private fun finishGatt(gatt: BluetoothGatt) {

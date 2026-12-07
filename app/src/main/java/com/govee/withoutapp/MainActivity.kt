@@ -92,36 +92,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, mask: Int = 0x03FF) {
-        val colorPkt = if (d.isH70D2) {
-            GoveePackets.colorRgbic(r, g, b, mask)
-        } else {
-            GoveePackets.colorStandard(r, g, b)
-        }
+    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, maskOverride: Int? = null) {
+        val colorPkt = GoveePackets.colorForSpec(r, g, b, d.spec, maskOverride)
         ble.enqueuePackets(d, listOf(GoveePackets.power(true), colorPkt))
     }
 
     private fun sendRainbowOrScene(d: GoveeDeviceItem) {
-        if (d.isH70D2) {
-            val pkts = ArrayList<ByteArray>()
-            pkts.add(GoveePackets.power(true))
-            pkts.addAll(GoveePackets.rainbow10Segments())
-            ble.enqueuePackets(d, pkts)
-        } else {
-            ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.sceneLegacy(0x11)))
-        }
+        val pkts = ArrayList<ByteArray>()
+        pkts.add(GoveePackets.power(true))
+        pkts.addAll(GoveePackets.rainbowForSpec(d.spec))
+        ble.enqueuePackets(d, pkts)
     }
 
     private fun showScenesDialog(d: GoveeDeviceItem) {
-        if (d.isH70D2) {
+        if (d.spec.segments > 1 && d.spec.scheme in setOf("h60a6", "h61a8", "h3010", "h6061")) {
+            val n = d.spec.segments
+            val half = n / 2
+            val mask1 = (1 shl half) - 1
+            val mask2 = ((1 shl n) - 1) xor mask1
             val options = arrayOf(
-                "10-сегментна Веселка",
-                "Сегменти 1–5 Червоний, 6–10 Синій",
-                "Сегменти 1–5 Зелений, 6–10 Фіолетовий",
-                "Тепле золото (Всі 10)"
+                "$n-сегментна Веселка",
+                "Перша половина Червона, друга Синя",
+                "Перша половина Зелена, друга Фіолетова",
+                "Тепле золото (Всі $n сегм.)"
             )
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — RGBIC Ефекти")
+                .setTitle("${d.name} — RGBIC ($n сегм.)")
                 .setItems(options) { _, which ->
                     when (which) {
                         0 -> sendRainbowOrScene(d)
@@ -129,16 +125,16 @@ class MainActivity : AppCompatActivity() {
                             d,
                             listOf(
                                 GoveePackets.power(true),
-                                GoveePackets.colorRgbic(255, 0, 0, 0x001F),
-                                GoveePackets.colorRgbic(0, 80, 255, 0x03E0)
+                                GoveePackets.colorForSpec(255, 0, 0, d.spec, mask1),
+                                GoveePackets.colorForSpec(0, 80, 255, d.spec, mask2)
                             )
                         )
                         2 -> ble.enqueuePackets(
                             d,
                             listOf(
                                 GoveePackets.power(true),
-                                GoveePackets.colorRgbic(0, 255, 80, 0x001F),
-                                GoveePackets.colorRgbic(180, 0, 255, 0x03E0)
+                                GoveePackets.colorForSpec(0, 255, 80, d.spec, mask1),
+                                GoveePackets.colorForSpec(180, 0, 255, d.spec, mask2)
                             )
                         )
                         3 -> sendColor(d, 255, 160, 20)
@@ -241,9 +237,11 @@ class MainActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(h: VH, pos: Int) {
             val d = devices[pos]
-            h.imgIcon.setImageResource(if (d.isH70D2) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
+            val isIcicle = d.name.contains("H70D", ignoreCase = true)
+            h.imgIcon.setImageResource(if (isIcicle) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
             h.txtName.text = d.name
-            h.txtMeta.text = "${d.address} | ${if (d.isH70D2) "RGBIC 10-seg (FF03)" else "Standard (0x02)"}"
+            val segInfo = if (d.spec.segments > 0) " | ${d.spec.segments} seg" else ""
+            h.txtMeta.text = "${d.address} | ${d.sku ?: "Govee"} (${d.spec.scheme}$segInfo)"
             h.txtRssi.text = "${d.rssi} dBm"
 
             h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true))) }
@@ -265,7 +263,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
-                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.isH70D2)))
+                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec)))
                 }
             })
 
@@ -277,7 +275,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
                     val k = 2000 + sb.progress * 100
-                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.colorTemp(k, d.isH70D2)))
+                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.colorTempForSpec(k, d.spec)))
                 }
             })
         }
