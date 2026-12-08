@@ -5,6 +5,8 @@ import android.graphics.Color
 object GoveePackets {
     val GOVEE_SERVICE_UUID = "00010203-0405-0607-0809-0a0b0c0d1910"
     val GOVEE_WRITE_UUID   = "00010203-0405-0607-0809-0a0b0c0d2b11"
+    val GOVEE_NOTIFY_UUID  = "00010203-0405-0607-0809-0a0b0c0d2b10"
+    val CCCD_UUID          = "00002902-0000-1000-8000-00805f9b34fb"
 
     val FFE0_SERVICE_UUID  = "0000ffe0-0000-1000-8000-00805f9b34fb"
     val FFE1_WRITE_UUID    = "0000ffe1-0000-1000-8000-00805f9b34fb"
@@ -57,12 +59,21 @@ object GoveePackets {
             (mask shr 16) and 0xFF
         )
 
+    fun colorRgbic0b(r: Int, g: Int, b: Int, mask: Int): ByteArray =
+        buildPacket(
+            0x05, 0x0B,
+            r, g, b,
+            mask and 0xFF,
+            (mask shr 8) and 0xFF
+        )
+
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
         val segs = if (spec.segments > 0) spec.segments else 10
         val fullMask = if (segs >= 24) 0xFFFFFF else ((1 shl segs) - 1)
         val mask = maskOverride ?: fullMask
         return when (spec.scheme) {
-            "h60a6", "h61a8", "h3010", "h6061" -> colorRgbicMask(r, g, b, mask)
+            "h60a6", "h3010", "h6061" -> colorRgbicMask(r, g, b, mask)
+            "h61a8" -> colorRgbic0b(r, g, b, mask)
             else -> colorStandard(r, g, b)
         }
     }
@@ -76,7 +87,12 @@ object GoveePackets {
         for (idx in 0 until n) {
             val hsv = floatArrayOf((idx * 360f / n), 1.0f, 1.0f)
             val c = Color.HSVToColor(hsv)
-            out.add(colorRgbicMask(Color.red(c), Color.green(c), Color.blue(c), 1 shl idx))
+            val pkt = if (spec.scheme == "h61a8") {
+                colorRgbic0b(Color.red(c), Color.green(c), Color.blue(c), 1 shl idx)
+            } else {
+                colorRgbicMask(Color.red(c), Color.green(c), Color.blue(c), 1 shl idx)
+            }
+            out.add(pkt)
         }
         return out
     }

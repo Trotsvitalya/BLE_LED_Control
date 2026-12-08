@@ -120,8 +120,8 @@ class GoveeBleManager(
                     finishGatt(gatt)
                     return
                 }
-                val ch = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
-                    ?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
+                val goveeSvc = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
+                val ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
                     ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
                         ?.getCharacteristic(UUID.fromString(GoveePackets.FFE1_WRITE_UUID))
 
@@ -131,22 +131,45 @@ class GoveeBleManager(
                     return
                 }
                 targetChar = ch
-                sendNextPacket(gatt)
+
+                // Subscribe to 2b10 notifications (required by newer Govee controllers like H70D2)
+                val notifyChar = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_NOTIFY_UUID))
+                val cccd = notifyChar?.getDescriptor(UUID.fromString(GoveePackets.CCCD_UUID))
+                if (notifyChar != null && cccd != null) {
+                    gatt.setCharacteristicNotification(notifyChar, true)
+                    cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    if (gatt.writeDescriptor(cccd)) {
+                        return
+                    }
+                }
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
+            }
+
+            override fun onDescriptorWrite(
+                gatt: BluetoothGatt,
+                descriptor: BluetoothGattDescriptor,
+                status: Int
+            ) {
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
             }
 
             private fun sendNextPacket(gatt: BluetoothGatt) {
                 val ch = targetChar ?: return finishGatt(gatt)
                 if (pktIndex >= job.packets.size) {
-                    onLog("${job.device.name}: OK!")
-                    mainHandler.postDelayed({ finishGatt(gatt) }, 150)
+                    onLog("${job.device.name}: OK (${job.packets.size} пак.)")
+                    mainHandler.postDelayed({ finishGatt(gatt) }, 350)
                     return
                 }
                 val data = job.packets[pktIndex++]
-                ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                ch.writeType = if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                } else {
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                }
                 ch.value = data
                 val ok = gatt.writeCharacteristic(ch)
                 if (!ok) {
-                    onLog("${job.device.name}: помилка запису пакета")
+                    onLog("${job.device.name}: помилка запису пакета #$pktIndex")
                     finishGatt(gatt)
                 }
             }
@@ -156,7 +179,10 @@ class GoveeBleManager(
                 characteristic: BluetoothGattCharacteristic,
                 status: Int
             ) {
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 65)
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    onLog("${job.device.name}: статус запису=$status")
+                }
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
             }
 
             private fun finishGatt(gatt: BluetoothGatt) {
