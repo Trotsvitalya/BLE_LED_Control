@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="-0.02"
-                android:text="Govee Control"
+                android:text="BLE LED Control"
                 android:textColor="#F8FAFC"
                 android:textSize="26sp"
                 android:textStyle="bold" />

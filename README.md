@@ -1,4 +1,4 @@
-# Govee Without App
+# BLE LED Control
 
 [🇺🇦 Українська версія](README.uk.md)
 
