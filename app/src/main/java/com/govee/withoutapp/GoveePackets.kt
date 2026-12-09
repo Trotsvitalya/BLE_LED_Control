@@ -551,4 +551,9 @@ object GoveePackets {
     }
 
     fun sceneLegacy(sceneId: Int): ByteArray = buildPacket(0x05, 0x04, sceneId)
+
+    fun goveeVideoMode(game: Boolean = false, part: Boolean = false): ByteArray =
+        buildPacket(0x05, 0x00, if (game) 0x01 else 0x00, if (part) 0x01 else 0x00)
+
+    fun goveeMusicMode(): ByteArray = buildPacket(0x05, 0x05, 0x01)
 }

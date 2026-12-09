@@ -288,12 +288,33 @@ class MainActivity : AppCompatActivity() {
                 }
                 .show()
         } else {
-            val names = GoveePackets.LEGACY_SCENES.map { it.first }.toTypedArray()
+            val isCam = listOf("H6104", "H6199", "H6054", "H605A", "H605B", "H605C", "H6099")
+                .any { d.name.contains(it, ignoreCase = true) }
+            val extraList = if (isCam) {
+                listOf(
+                    "Camera: Video Movie (All)" to GoveePackets.goveeVideoMode(game = false, part = false),
+                    "Camera: Video Game (All)" to GoveePackets.goveeVideoMode(game = true, part = false),
+                    "Camera: Video Movie (Part)" to GoveePackets.goveeVideoMode(game = false, part = true),
+                    "Music Mode (Mic)" to GoveePackets.goveeMusicMode()
+                )
+            } else {
+                listOf(
+                    "Music Mode (Mic)" to GoveePackets.goveeMusicMode(),
+                    "Video / Camera Mode" to GoveePackets.goveeVideoMode(game = false, part = false)
+                )
+            }
+            val sceneNames = GoveePackets.LEGACY_SCENES.map { it.first }
+            val allNames = (extraList.map { it.first } + sceneNames).toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle(getString(R.string.scenes_title, d.name))
-                .setItems(names) { _, which ->
-                    val sceneId = GoveePackets.LEGACY_SCENES[which].second
-                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.sceneLegacy(sceneId)))
+                .setItems(allNames) { _, which ->
+                    val pkt = if (which < extraList.size) {
+                        extraList[which].second
+                    } else {
+                        val sceneId = GoveePackets.LEGACY_SCENES[which - extraList.size].second
+                        GoveePackets.sceneLegacy(sceneId)
+                    }
+                    ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
                 }
                 .show()
         }
