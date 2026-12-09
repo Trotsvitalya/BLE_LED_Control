@@ -99,25 +99,83 @@ class GoveeBleManager(
         if (busy) return
         val job = queue.poll() ?: return
         busy = true
-        onLog("Підключення до ${job.device.name}...")
+        if (scanning) {
+            stopScan()
+            mainHandler.postDelayed({ connectAndSend(job, 1) }, 180)
+        } else {
+            connectAndSend(job, 1)
+        }
+    }
 
-        job.device.device.connectGatt(context, false, object : BluetoothGattCallback() {
+    private fun connectAndSend(job: GoveeDeviceItem, attempt: Int) {
+        val label = if (attempt == 1) "" else " (спроба $attempt/3)"
+        onLog("Підключення до ${job.device.name}$label...")
+
+        val remote = try {
+            adapter?.getRemoteDevice(job.device.address) ?: job.device.device
+        } catch (_: Exception) {
+            job.device.device
+        }
+
+        var done = false
+        var activeGatt: BluetoothGatt? = null
+        val timeoutRunnable = Runnable {
+            if (!done) {
+                done = true
+                try { activeGatt?.disconnect() } catch (_: Exception) {}
+                try { activeGatt?.close() } catch (_: Exception) {}
+                if (attempt < 3) {
+                    onLog("${job.device.name}: таймаут, повтор...")
+                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 450)
+                } else {
+                    onLog("${job.device.name}: не вдалося підключитися (таймаут)")
+                    busy = false
+                    mainHandler.postDelayed({ processNext() }, 250)
+                }
+            }
+        }
+        mainHandler.postDelayed(timeoutRunnable, 10000)
+
+        activeGatt = remote.connectGatt(context, false, object : BluetoothGattCallback() {
             private var pktIndex = 0
             private var targetChar: BluetoothGattCharacteristic? = null
 
+            private fun finishGatt(gatt: BluetoothGatt, retryStatus: Int? = null) {
+                if (done) return
+                done = true
+                mainHandler.removeCallbacks(timeoutRunnable)
+                try { gatt.disconnect() } catch (_: Exception) {}
+                try { gatt.close() } catch (_: Exception) {}
+
+                val retryable = retryStatus != null && retryStatus in setOf(8, 19, 22, 62, 133, 147)
+                if (retryable && attempt < 3) {
+                    onLog("${job.device.name}: статус=$retryStatus, повтор (${attempt + 1}/3)...")
+                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 450)
+                } else {
+                    busy = false
+                    mainHandler.postDelayed({ processNext() }, 250)
+                }
+            }
+
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+                if (done) return
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     gatt.discoverServices()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
-                    onLog("${job.device.name}: відключено (status=$status)")
-                    finishGatt(gatt)
+                    if (pktIndex == 0 && status != BluetoothGatt.GATT_SUCCESS) {
+                        finishGatt(gatt, retryStatus = status)
+                    } else {
+                        onLog("${job.device.name}: відключено (status=$status)")
+                        finishGatt(gatt)
+                    }
                 }
             }
 
             override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+                if (done) return
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     onLog("${job.device.name}: помилка сервісів ($status)")
-                    finishGatt(gatt)
+                    finishGatt(gatt, retryStatus = status)
                     return
                 }
                 val goveeSvc = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
@@ -150,10 +208,12 @@ class GoveeBleManager(
                 descriptor: BluetoothGattDescriptor,
                 status: Int
             ) {
+                if (done) return
                 mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
             }
 
             private fun sendNextPacket(gatt: BluetoothGatt) {
+                if (done) return
                 val ch = targetChar ?: return finishGatt(gatt)
                 if (pktIndex >= job.packets.size) {
                     onLog("${job.device.name}: OK (${job.packets.size} пак.)")
@@ -179,17 +239,11 @@ class GoveeBleManager(
                 characteristic: BluetoothGattCharacteristic,
                 status: Int
             ) {
+                if (done) return
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     onLog("${job.device.name}: статус запису=$status")
                 }
                 mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
-            }
-
-            private fun finishGatt(gatt: BluetoothGatt) {
-                try { gatt.disconnect() } catch (_: Exception) {}
-                try { gatt.close() } catch (_: Exception) {}
-                busy = false
-                mainHandler.post { processNext() }
             }
         }, BluetoothDevice.TRANSPORT_LE)
     }
