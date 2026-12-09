@@ -546,7 +546,7 @@ object GoveePackets {
             val r = 255
             val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
             val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
-            buildPacket(0x05, 0x02, r, g, b, 0x01, r, g, b)
+            colorStandard(r, g, b)
         }
     }
 
@@ -555,5 +555,9 @@ object GoveePackets {
     fun goveeVideoMode(game: Boolean = false, part: Boolean = false): ByteArray =
         buildPacket(0x05, 0x00, if (game) 0x01 else 0x00, if (part) 0x01 else 0x00)
 
-    fun goveeMusicMode(): ByteArray = buildPacket(0x05, 0x05, 0x01)
+    fun goveeMusicClassic(mode: Int = 0x01): ByteArray = buildPacket(0x05, 0x01, mode)
+
+    fun goveeMusicMic(mode: Int = 0x01, sens: Int = 0x50): ByteArray = buildPacket(0x05, 0x05, mode, sens)
+
+    fun goveeMusicNew(mode: Int = 0x01, sens: Int = 0x50): ByteArray = buildPacket(0x05, 0x13, mode, sens)
 }

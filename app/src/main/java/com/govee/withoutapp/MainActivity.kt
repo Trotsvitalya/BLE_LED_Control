@@ -295,11 +295,15 @@ class MainActivity : AppCompatActivity() {
                     "Camera: Video Movie (All)" to GoveePackets.goveeVideoMode(game = false, part = false),
                     "Camera: Video Game (All)" to GoveePackets.goveeVideoMode(game = true, part = false),
                     "Camera: Video Movie (Part)" to GoveePackets.goveeVideoMode(game = false, part = true),
-                    "Music Mode (Mic)" to GoveePackets.goveeMusicMode()
+                    "Music: Classic Mic (0x01)" to GoveePackets.goveeMusicClassic(),
+                    "Music: Mic (0x05)" to GoveePackets.goveeMusicMic(),
+                    "Music: Spectrum (0x13)" to GoveePackets.goveeMusicNew()
                 )
             } else {
                 listOf(
-                    "Music Mode (Mic)" to GoveePackets.goveeMusicMode(),
+                    "Music: Classic Mic (0x01)" to GoveePackets.goveeMusicClassic(),
+                    "Music: Mic (0x05)" to GoveePackets.goveeMusicMic(),
+                    "Music: Spectrum (0x13)" to GoveePackets.goveeMusicNew(),
                     "Video / Camera Mode" to GoveePackets.goveeVideoMode(game = false, part = false)
                 )
             }
