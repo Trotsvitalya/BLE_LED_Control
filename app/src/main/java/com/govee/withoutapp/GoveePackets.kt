@@ -28,15 +28,26 @@ object GoveePackets {
     )
 
     val TRIONES_SCENES = listOf(
-        "7 кольорів перелив" to 0x25,
-        "Червоне дихання" to 0x26,
-        "Зелене дихання" to 0x27,
-        "Синє дихання" to 0x28,
-        "7 кольорів стробоскоп" to 0x30,
-        "Червоний строб" to 0x31,
-        "Зелений строб" to 0x32,
-        "Синій строб" to 0x33,
-        "Плавна веселка" to 0x38
+        "7-Color Cross Fade" to 0x25,
+        "Red Gradual" to 0x26,
+        "Green Gradual" to 0x27,
+        "Blue Gradual" to 0x28,
+        "Yellow Gradual" to 0x29,
+        "Cyan Gradual" to 0x2A,
+        "Purple Gradual" to 0x2B,
+        "White Gradual" to 0x2C,
+        "Red-Green Cross Fade" to 0x2D,
+        "Red-Blue Cross Fade" to 0x2E,
+        "Green-Blue Cross Fade" to 0x2F,
+        "7-Color Strobe" to 0x30,
+        "Red Strobe" to 0x31,
+        "Green Strobe" to 0x32,
+        "Blue Strobe" to 0x33,
+        "Yellow Strobe" to 0x34,
+        "Cyan Strobe" to 0x35,
+        "Purple Strobe" to 0x36,
+        "White Strobe" to 0x37,
+        "7-Color Jump" to 0x38
     )
 
     val SP110E_SCENES = listOf(
