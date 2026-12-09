@@ -54,7 +54,9 @@ class GoveeBleManager(
                 "bj_led", "mohuan",
                 "elk-", "elk~", "elk_", "melk", "elbu", "led light strip",
                 "shy-lampl", "byc-", "cs-fanled", "helk", "glx-", "mhrs-",
-                "sxy-", "yd-bledw", "oy-rgbw", "el#"
+                "sxy-", "yd-bledw", "oy-rgbw", "el#", "jackyled",
+                "triones", "ledblue", "ledble", "dream~", "qhm-", "lednetwf", "happylighting",
+                "sp110e"
             ).any { low.contains(it) }
 
             if (!hasGoveeMfg && !hasGoveeUuid && !hasMohuanUuid && !hasLotusUuid && !nameMatch) return
@@ -189,12 +191,22 @@ class GoveeBleManager(
                 }
                 val goveeSvc = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
                 val lotusSvc = gatt.getService(UUID.fromString(GoveePackets.LOTUS_SERVICE_UUID))
-                val ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
-                    ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
-                        ?.getCharacteristic(UUID.fromString(GoveePackets.FFE1_WRITE_UUID))
-                    ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
-                        ?.getCharacteristic(UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID))
-                    ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_WRITE_UUID))
+                var ch: BluetoothGattCharacteristic? = null
+                if (job.device.spec.scheme == "triones") {
+                    for (u in GoveePackets.TRIONES_WRITE_UUIDS) {
+                        val targetUuid = UUID.fromString(u)
+                        ch = gatt.services.firstNotNullOfOrNull { it.getCharacteristic(targetUuid) }
+                        if (ch != null) break
+                    }
+                }
+                if (ch == null) {
+                    ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
+                        ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
+                            ?.getCharacteristic(UUID.fromString(GoveePackets.FFE1_WRITE_UUID))
+                        ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
+                            ?.getCharacteristic(UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID))
+                        ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_WRITE_UUID))
+                }
 
                 if (ch == null) {
                     onLog("${job.device.name}: характеристику керування не знайдено")

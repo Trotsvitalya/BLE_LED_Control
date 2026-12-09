@@ -349,11 +349,20 @@ object GoveeDeviceCatalog {
     private val lotusPrefixes = listOf(
         "ELK-", "ELK~", "ELK_", "MELK", "ELBU",
         "LED LIGHT STRIP", "SHY-LAMPL", "BYC-", "CS-FANLED",
-        "HELK", "GLX-", "MHRS-", "SXY-", "YD-BLEDW", "OY-RGBW", "EL#"
+        "HELK", "GLX-", "MHRS-", "SXY-", "YD-BLEDW", "OY-RGBW", "EL#",
+        "JACKYLED"
+    )
+
+    private val trionesPrefixes = listOf(
+        "TRIONES", "LEDBLUE", "LEDBLE", "DREAM~", "QHM-", "LEDNETWF", "HAPPYLIGHTING"
     )
 
     fun extractSku(name: String): String? {
         val up = name.uppercase()
+        if (up.contains("SP110E")) return "SP110E"
+        if (trionesPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return up.split(":", "-", "~", "_").firstOrNull()?.take(14) ?: "Triones"
+        }
         if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
             return when {
                 up.contains("BJ_LED_MHC") -> "BJ_LED_MHC"
@@ -371,6 +380,12 @@ object GoveeDeviceCatalog {
 
     fun specFor(name: String): GoveeModelSpec {
         val up = name.uppercase()
+        if (up.contains("SP110E")) {
+            return GoveeModelSpec("sp110e", 1, 255)
+        }
+        if (trionesPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return GoveeModelSpec("triones", 1, 100)
+        }
         if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
             return GoveeModelSpec("mohuan", 1, 100)
         }

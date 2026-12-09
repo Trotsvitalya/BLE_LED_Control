@@ -113,6 +113,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showScenesDialog(d: GoveeDeviceItem) {
+        if (d.spec.scheme == "sp110e") {
+            val names = GoveePackets.SP110E_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — SP110E ефекти")
+                .setItems(names) { _, which ->
+                    val modeId = GoveePackets.SP110E_SCENES[which].second
+                    ble.enqueuePackets(
+                        d,
+                        listOf(
+                            GoveePackets.power(true, d.spec),
+                            GoveePackets.sp110eScene(modeId)
+                        )
+                    )
+                }
+                .show()
+            return
+        }
+        if (d.spec.scheme == "triones") {
+            val names = GoveePackets.TRIONES_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — Triones / LEDBlue сцени")
+                .setItems(names) { _, which ->
+                    val modeId = GoveePackets.TRIONES_SCENES[which].second
+                    ble.enqueuePackets(
+                        d,
+                        listOf(
+                            GoveePackets.power(true, d.spec),
+                            GoveePackets.trionesScene(modeId, 0x08)
+                        )
+                    )
+                }
+                .show()
+            return
+        }
         if (d.spec.scheme == "lotus") {
             val names = GoveePackets.LOTUS_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)

@@ -2,7 +2,7 @@
 
 [🇺🇦 Українська версія](README.uk.md)
 
-A lightweight native Android BLE controller for **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)**, and **LotusLamp X (`ELK-*`, `MELK-*`, `ELBU-*`)** LED strips and icicle lights — works **100% locally over Bluetooth Low Energy**, with no vendor app, no cloud account, and no internet connection required.
+A lightweight native Android BLE controller for **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)**, **LotusLamp X / JACKYLED (`ELK-*`, `MELK-*`, `ELBU-*`)**, **Triones / LEDBlue / Zengge (`Triones*`, `LEDBLE*`, `QHM-*`, `LEDnetWF*`)**, and **SP110E** LED strips — works **100% locally over Bluetooth Low Energy**, with no vendor app, no cloud account, and no internet connection required.
 
 > [!IMPORTANT]
 > **Only connect to and control your own LED strips and lighting devices.** Do not connect to or send commands to devices you do not own.

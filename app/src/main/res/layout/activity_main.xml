@@ -35,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Govee • MohuanLED • LotusLamp X"
+                android:text="Govee • MohuanLED • Lotus • Triones • SP110E"
                 android:textColor="#8E95A2"
                 android:textSize="13sp" />
         </LinearLayout>

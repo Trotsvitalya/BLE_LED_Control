@@ -18,6 +18,36 @@ object GoveePackets {
     val LOTUS_WRITE_UUID    = "0000fff3-0000-1000-8000-00805f9b34fb"
     val LOTUS_NOTIFY_UUID   = "0000fff4-0000-1000-8000-00805f9b34fb"
 
+    val TRIONES_WRITE_UUIDS = listOf(
+        "0000ff01-0000-1000-8000-00805f9b34fb",
+        "0000ffd5-0000-1000-8000-00805f9b34fb",
+        "0000ffd9-0000-1000-8000-00805f9b34fb",
+        "0000ffe9-0000-1000-8000-00805f9b34fb",
+        "0000ffe5-0000-1000-8000-00805f9b34fb"
+    )
+
+    val TRIONES_SCENES = listOf(
+        "7 кольорів перелив" to 0x25,
+        "Червоне дихання" to 0x26,
+        "Зелене дихання" to 0x27,
+        "Синє дихання" to 0x28,
+        "7 кольорів стробоскоп" to 0x30,
+        "Червоний строб" to 0x31,
+        "Зелений строб" to 0x32,
+        "Синій строб" to 0x33,
+        "Плавна веселка" to 0x38
+    )
+
+    val SP110E_SCENES = listOf(
+        "Автоцикл (всі ефекти)" to 0xFC,
+        "Веселка" to 0x01,
+        "Хвиля веселки" to 0x02,
+        "Перелив 7 кольорів" to 0x07,
+        "Вогник" to 0x0A,
+        "Метеор" to 0x14,
+        "Дихання" to 0x1E
+    )
+
     val LOTUS_SCENES = listOf(
         "7 кольорів перехід" to 0x87,
         "3 кольори перехід" to 0x88,
@@ -81,8 +111,44 @@ object GoveePackets {
         if (spec.scheme == "lotus") {
             return lotusPacket(0x07, 0x04, if (on) 0x01 else 0x00, 0xFF, 0xFF, 0xFF, 0x00)
         }
+        if (spec.scheme == "triones") {
+            return byteArrayOf(0xCC.toByte(), if (on) 0x23 else 0x24, 0x33)
+        }
+        if (spec.scheme == "sp110e") {
+            return byteArrayOf(0x00, 0x00, 0x00, if (on) 0xAA.toByte() else 0xAB.toByte())
+        }
         return power(on)
     }
+
+    fun trionesColor(r: Int, g: Int, b: Int): ByteArray =
+        byteArrayOf(
+            0x56,
+            r.coerceIn(0, 255).toByte(),
+            g.coerceIn(0, 255).toByte(),
+            b.coerceIn(0, 255).toByte(),
+            0x00,
+            0xF0.toByte(),
+            0xAA.toByte()
+        )
+
+    fun trionesScene(modeId: Int, speed: Int = 0x08): ByteArray =
+        byteArrayOf(
+            0xBB.toByte(),
+            modeId.coerceIn(0, 255).toByte(),
+            speed.coerceIn(1, 31).toByte(),
+            0x44
+        )
+
+    fun sp110eColor(r: Int, g: Int, b: Int): ByteArray =
+        byteArrayOf(
+            r.coerceIn(0, 255).toByte(),
+            g.coerceIn(0, 255).toByte(),
+            b.coerceIn(0, 255).toByte(),
+            0x1E
+        )
+
+    fun sp110eScene(modeId: Int): ByteArray =
+        byteArrayOf(modeId.coerceIn(1, 255).toByte(), 0x00, 0x00, 0x2C)
 
     fun lotusPacket(
         len: Int,
@@ -138,6 +204,18 @@ object GoveePackets {
         lastRgb: Triple<Int, Int, Int> = Triple(255, 255, 255)
     ): ByteArray {
         val p = percent.coerceIn(1, 100)
+        if (spec.scheme == "sp110e") {
+            val bri = (p * 255 / 100).coerceIn(1, 255)
+            return byteArrayOf(bri.toByte(), 0x00, 0x00, 0x2A)
+        }
+        if (spec.scheme == "triones") {
+            val scale = p / 100f
+            return trionesColor(
+                (lastRgb.first * scale).toInt(),
+                (lastRgb.second * scale).toInt(),
+                (lastRgb.third * scale).toInt()
+            )
+        }
         if (spec.scheme == "lotus") {
             return lotusPacket(0x04, 0x01, p, 0xFF, 0xFF, 0xFF, 0x00)
         }
@@ -175,6 +253,12 @@ object GoveePackets {
         )
 
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
+        if (spec.scheme == "sp110e") {
+            return sp110eColor(r, g, b)
+        }
+        if (spec.scheme == "triones") {
+            return trionesColor(r, g, b)
+        }
         if (spec.scheme == "lotus") {
             return lotusColor(r, g, b)
         }
@@ -192,6 +276,12 @@ object GoveePackets {
     }
 
     fun rainbowForSpec(spec: GoveeModelSpec): List<ByteArray> {
+        if (spec.scheme == "sp110e") {
+            return listOf(sp110eScene(0x01))
+        }
+        if (spec.scheme == "triones") {
+            return listOf(trionesScene(0x25, 0x08))
+        }
         if (spec.scheme == "lotus") {
             return listOf(lotusScene(0x87))
         }
@@ -218,6 +308,13 @@ object GoveePackets {
 
     fun colorTempForSpec(kelvin: Int, spec: GoveeModelSpec): ByteArray {
         val k = kelvin.coerceIn(2000, 9000)
+        if (spec.scheme == "sp110e" || spec.scheme == "triones") {
+            val ratio = (k - 2000) / 7000f
+            val r = 255
+            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
+            return if (spec.scheme == "sp110e") sp110eColor(r, g, b) else trionesColor(r, g, b)
+        }
         if (spec.scheme == "lotus") {
             val ratio = (k - 2000) / 7000f
             val r = 255

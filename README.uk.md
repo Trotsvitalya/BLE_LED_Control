@@ -2,7 +2,7 @@
 
 [🇬🇧 English version](README.md)
 
-Легкий нативний Android-додаток для прямого локального керування LED-стрічками та гірляндами **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)** і **LotusLamp X (`ELK-*`, `MELK-*`, `ELBU-*`)** по **Bluetooth Low Energy (BLE)** — без сторонніх додатків, без хмари та без інтернету.
+Легкий нативний Android-додаток для прямого локального керування LED-стрічками та гірляндами **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)**, **LotusLamp X / JACKYLED (`ELK-*`, `MELK-*`, `ELBU-*`)**, **Triones / LEDBlue / Zengge (`Triones*`, `LEDBLE*`, `QHM-*`, `LEDnetWF*`)** і **SP110E** по **Bluetooth Low Energy (BLE)** — без сторонніх додатків, без хмари та без інтернету.
 
 > [!IMPORTANT]
 > **Підключайтесь і керуйте тільки своїми LED-стрічками та пристроями.** Не підключайтесь до чужих пристроїв і не надсилайте їм команди.
