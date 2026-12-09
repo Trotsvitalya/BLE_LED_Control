@@ -346,10 +346,14 @@ object GoveeDeviceCatalog {
         "R707C" to GoveeModelSpec("h60a6", 12, 100)
     )
 
+    private val melkPrefixes = listOf(
+        "MELK", "ELBU", "SHY-LAMPL", "BYC-", "SXY-", "GLX-", "HELK"
+    )
+
     private val lotusPrefixes = listOf(
-        "ELK-", "ELK~", "ELK_", "MELK", "ELBU",
-        "LED LIGHT STRIP", "SHY-LAMPL", "BYC-", "CS-FANLED",
-        "HELK", "GLX-", "MHRS-", "SXY-", "YD-BLEDW", "OY-RGBW", "EL#",
+        "ELK-", "ELK~", "ELK_",
+        "LED LIGHT STRIP", "CS-FANLED",
+        "MHRS-", "YD-BLEDW", "OY-RGBW", "EL#",
         "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS"
     )
 
@@ -378,6 +382,9 @@ object GoveeDeviceCatalog {
                 else -> "BJ_LED"
             }
         }
+        if (melkPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return up.split("_", " ").firstOrNull()?.take(14) ?: "MELK"
+        }
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return up.split("_", " ", "~").firstOrNull()?.take(14) ?: "ELK-LED"
         }
@@ -401,6 +408,9 @@ object GoveeDeviceCatalog {
         }
         if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
             return GoveeModelSpec("mohuan", 1, 100)
+        }
+        if (melkPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return GoveeModelSpec("melk", 1, 100)
         }
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return GoveeModelSpec("lotus", 1, 100)

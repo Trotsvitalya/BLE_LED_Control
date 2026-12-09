@@ -49,6 +49,45 @@ object GoveePackets {
         "Дихання" to 0x1E
     )
 
+    val MELK_MODES = listOf(
+        "Magic Forward" to 1,
+        "Magic Back" to 2,
+        "7-Color Transition Forward" to 3,
+        "7-Color Transition Back" to 4,
+        "RGB Light & Shade" to 5,
+        "Colorful Tail Forward" to 23,
+        "Colorful Tail Back" to 24,
+        "Colorful Water Forward" to 39,
+        "Colorful Water Back" to 40,
+        "Colorful Closing" to 57,
+        "Colorful Curtain" to 58,
+        "Colorful Pursuit" to 77,
+        "Fluttering in Colors" to 83,
+        "Running in 7 Colors" to 103,
+        "White-Blue-White Flow" to 147,
+        "Red-White-Red Flow" to 155,
+        "Colorful Brush" to 181,
+        "Colorful Painting Closing" to 187,
+        "RGB Salad Screen" to 190,
+        "7-Color Gradient" to 199,
+        "Colorful Energy" to 212
+    )
+
+    val MELK_SCENES = listOf(
+        "Scene: Sunrise" to 1,
+        "Scene: Sunset" to 2,
+        "Scene: Fireworks" to 5,
+        "Scene: Party" to 6,
+        "Scene: Starry Sky" to 8,
+        "Scene: Disco" to 10,
+        "Scene: Rainbow" to 11,
+        "Scene: Christmas" to 13,
+        "Scene: Ocean" to 16,
+        "Scene: Fire" to 24,
+        "Scene: Lightning" to 25,
+        "Scene: Meteor" to 154
+    )
+
     val LOTUS_SCENES = listOf(
         "7-Color Gradient" to 0x8A,
         "3-Color Gradient" to 0x89,
@@ -134,7 +173,7 @@ object GoveePackets {
                 byteArrayOf(0x69, 0x96.toByte(), 0x02, 0x01, 0x00)
             }
         }
-        if (spec.scheme == "lotus") {
+        if (spec.scheme == "lotus" || spec.scheme == "melk") {
             return lotusPacket(0x07, 0x04, if (on) 0x01 else 0x00, 0xFF, 0xFF, 0xFF, 0x00)
         }
         if (spec.scheme == "triones") {
@@ -175,7 +214,7 @@ object GoveePackets {
     }
 
     fun supportsSpeed(spec: GoveeModelSpec): Boolean =
-        spec.scheme in setOf("mohuan", "lotus", "triones", "sp110e", "playbulb")
+        spec.scheme in setOf("mohuan", "lotus", "melk", "triones", "sp110e", "playbulb")
 
     fun speedForSpec(
         percent: Int,
@@ -185,7 +224,7 @@ object GoveePackets {
     ): ByteArray? {
         val p = percent.coerceIn(1, 100)
         return when (spec.scheme) {
-            "lotus" -> lotusPacket(0x04, 0x02, p, 0xFF, 0xFF, 0xFF, 0x00)
+            "lotus", "melk" -> lotusPacket(0x04, 0x02, p, 0xFF, 0xFF, 0xFF, 0x00)
             "sp110e" -> byteArrayOf((p * 255 / 100).coerceIn(1, 255).toByte(), 0x00, 0x00, 0x03)
             "mohuan" -> mohuanScene(lastMode ?: 0x05, (10 - (p * 9 / 100)).coerceIn(1, 10))
             "triones" -> trionesScene(lastMode ?: 0x25, (31 - (p * 30 / 100)).coerceIn(1, 31))
@@ -281,6 +320,12 @@ object GoveePackets {
     fun lotusScene(modeId: Int): ByteArray =
         lotusPacket(0x07, 0x03, modeId, 0x03, 0xFF, 0xFF, 0x00)
 
+    fun melkMode(modeId: Int): ByteArray =
+        lotusPacket(0x07, 0x03, modeId, 0x06, 0xFF, 0xFF, 0x00)
+
+    fun melkScene(sceneId: Int): ByteArray =
+        lotusPacket(0x07, 0x31, sceneId, 0x07, 0xFF, 0xFF, 0x00)
+
     fun mohuanColor(r: Int, g: Int, b: Int): ByteArray =
         byteArrayOf(
             0x69,
@@ -332,7 +377,7 @@ object GoveePackets {
                 (lastRgb.third * scale).toInt()
             )
         }
-        if (spec.scheme == "lotus") {
+        if (spec.scheme == "lotus" || spec.scheme == "melk") {
             return lotusPacket(0x04, 0x01, p, 0xFF, 0xFF, 0xFF, 0x00)
         }
         if (spec.scheme == "mohuan") {
@@ -381,7 +426,7 @@ object GoveePackets {
         if (spec.scheme == "triones") {
             return trionesColor(r, g, b)
         }
-        if (spec.scheme == "lotus") {
+        if (spec.scheme == "lotus" || spec.scheme == "melk") {
             return lotusColor(r, g, b)
         }
         if (spec.scheme == "mohuan") {
@@ -406,6 +451,9 @@ object GoveePackets {
         }
         if (spec.scheme == "triones") {
             return listOf(trionesScene(0x25, 0x08))
+        }
+        if (spec.scheme == "melk") {
+            return listOf(melkMode(1))
         }
         if (spec.scheme == "lotus") {
             return listOf(lotusScene(0x8A))
@@ -454,7 +502,7 @@ object GoveePackets {
             val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
             return if (spec.scheme == "sp110e") sp110eColor(r, g, b) else trionesColor(r, g, b)
         }
-        if (spec.scheme == "lotus") {
+        if (spec.scheme == "lotus" || spec.scheme == "melk") {
             val ratio = (k - 2000) / 7000f
             val r = 255
             val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)

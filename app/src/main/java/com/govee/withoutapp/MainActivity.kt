@@ -150,6 +150,49 @@ class MainActivity : AppCompatActivity() {
                 .show()
             return
         }
+        if (d.spec.scheme == "melk") {
+            val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
+            val modesCount = GoveePackets.MELK_MODES.size
+            val scenesCount = GoveePackets.MELK_SCENES.size
+            val allLabels = ArrayList<String>(modesCount + scenesCount + 4)
+            allLabels.addAll(GoveePackets.MELK_MODES.map { it.first })
+            allLabels.addAll(GoveePackets.MELK_SCENES.map { it.first })
+            if (isTvCamera) {
+                allLabels.addAll(listOf(
+                    "TV Camera Ambilight (Picker)",
+                    "TV Camera Sync Request",
+                    "TV LED Direction: CW",
+                    "TV LED Direction: CCW"
+                ))
+            }
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — Symphony (MELK)")
+                .setItems(allLabels.toTypedArray()) { _, which ->
+                    when {
+                        which < modesCount -> {
+                            val modeId = GoveePackets.MELK_MODES[which].second
+                            lastModeMap[d.address] = modeId
+                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.melkMode(modeId)))
+                        }
+                        which < modesCount + scenesCount -> {
+                            val sceneId = GoveePackets.MELK_SCENES[which - modesCount].second
+                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.melkScene(sceneId)))
+                        }
+                        else -> {
+                            val extraIdx = which - modesCount - scenesCount
+                            val pkt = when (extraIdx) {
+                                0 -> GoveePackets.tvCameraPickerMode()
+                                1 -> GoveePackets.tvCameraRequestSync()
+                                2 -> GoveePackets.tvLedDirection(true)
+                                else -> GoveePackets.tvLedDirection(false)
+                            }
+                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
+                        }
+                    }
+                }
+                .show()
+            return
+        }
         if (d.spec.scheme == "lotus") {
             val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
             val baseScenes = GoveePackets.LOTUS_SCENES
