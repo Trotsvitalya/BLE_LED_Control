@@ -35,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="336 моделей • Без хмари"
+                android:text="336+ моделей (Govee • MohuanLED)"
                 android:textColor="#8E95A2"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -213,7 +213,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="28dp"
-        android:text="Натисніть «Сканувати BLE», щоб знайти ваші стрічки та гірлянди Govee"
+        android:text="Натисніть «Сканувати BLE», щоб знайти ваші стрічки Govee або MohuanLED (BJ_LED)"
         android:textColor="#6B7280"
         android:textSize="14sp" />
 

@@ -8,8 +8,23 @@ object GoveePackets {
     val GOVEE_NOTIFY_UUID  = "00010203-0405-0607-0809-0a0b0c0d2b10"
     val CCCD_UUID          = "00002902-0000-1000-8000-00805f9b34fb"
 
-    val FFE0_SERVICE_UUID  = "0000ffe0-0000-1000-8000-00805f9b34fb"
-    val FFE1_WRITE_UUID    = "0000ffe1-0000-1000-8000-00805f9b34fb"
+    val FFE0_SERVICE_UUID   = "0000ffe0-0000-1000-8000-00805f9b34fb"
+    val FFE1_WRITE_UUID     = "0000ffe1-0000-1000-8000-00805f9b34fb"
+
+    val MOHUAN_SERVICE_UUID = "0000eea0-0000-1000-8000-00805f9b34fb"
+    val MOHUAN_WRITE_UUID   = "0000ee01-0000-1000-8000-00805f9b34fb"
+
+    val MOHUAN_SCENES = listOf(
+        "Плавний перелив (7 кольорів)" to 0x00,
+        "Пульсація (RGB)" to 0x01,
+        "Стробоскоп (7 кольорів)" to 0x02,
+        "Плавне згасання" to 0x03,
+        "Різка веселка" to 0x04,
+        "Плавна веселка" to 0x05,
+        "Червоний строб" to 0x06,
+        "Зелений строб" to 0x07,
+        "Синій строб" to 0x08
+    )
 
     val LEGACY_SCENES = listOf(
         "Схід сонця" to 0x00,
@@ -40,8 +55,53 @@ object GoveePackets {
 
     fun power(on: Boolean): ByteArray = buildPacket(0x01, if (on) 0x01 else 0x00)
 
-    fun brightness(percent: Int, spec: GoveeModelSpec): ByteArray {
+    fun power(on: Boolean, spec: GoveeModelSpec): ByteArray {
+        if (spec.scheme == "mohuan") {
+            return if (on) {
+                byteArrayOf(0x69, 0x96.toByte(), 0x06, 0x01, 0x01)
+            } else {
+                byteArrayOf(0x69, 0x96.toByte(), 0x02, 0x01, 0x00)
+            }
+        }
+        return power(on)
+    }
+
+    fun mohuanColor(r: Int, g: Int, b: Int): ByteArray =
+        byteArrayOf(
+            0x69,
+            0x96.toByte(),
+            0x05,
+            0x02,
+            r.coerceIn(0, 255).toByte(),
+            g.coerceIn(0, 255).toByte(),
+            b.coerceIn(0, 255).toByte(),
+            0x7F
+        )
+
+    fun mohuanScene(modeId: Int, speed: Int = 0x04): ByteArray =
+        byteArrayOf(
+            0x69,
+            0x96.toByte(),
+            0x03,
+            0x03,
+            modeId.coerceIn(0, 255).toByte(),
+            speed.coerceIn(1, 10).toByte()
+        )
+
+    fun brightness(
+        percent: Int,
+        spec: GoveeModelSpec,
+        lastRgb: Triple<Int, Int, Int> = Triple(255, 255, 255)
+    ): ByteArray {
         val p = percent.coerceIn(1, 100)
+        if (spec.scheme == "mohuan") {
+            val scale = p / 100f
+            return mohuanColor(
+                (lastRgb.first * scale).toInt(),
+                (lastRgb.second * scale).toInt(),
+                (lastRgb.third * scale).toInt()
+            )
+        }
         val raw = if (spec.brightnessMax <= 100) p else (p * spec.brightnessMax / 100)
         return buildPacket(0x04, raw)
     }
@@ -68,6 +128,9 @@ object GoveePackets {
         )
 
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
+        if (spec.scheme == "mohuan") {
+            return mohuanColor(r, g, b)
+        }
         val segs = if (spec.segments > 0) spec.segments else 10
         val fullMask = if (segs >= 24) 0xFFFFFF else ((1 shl segs) - 1)
         val mask = maskOverride ?: fullMask
@@ -79,6 +142,9 @@ object GoveePackets {
     }
 
     fun rainbowForSpec(spec: GoveeModelSpec): List<ByteArray> {
+        if (spec.scheme == "mohuan") {
+            return listOf(mohuanScene(0x05, 0x04))
+        }
         if (spec.segments <= 1 || spec.scheme !in setOf("h60a6", "h61a8", "h3010", "h6061")) {
             return listOf(sceneLegacy(0x11))
         }
@@ -99,6 +165,13 @@ object GoveePackets {
 
     fun colorTempForSpec(kelvin: Int, spec: GoveeModelSpec): ByteArray {
         val k = kelvin.coerceIn(2000, 9000)
+        if (spec.scheme == "mohuan") {
+            val ratio = (k - 2000) / 7000f
+            val r = 255
+            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
+            return mohuanColor(r, g, b)
+        }
         val kHi = (k shr 8) and 0xFF
         val kLo = k and 0xFF
         val segs = if (spec.segments > 0) spec.segments else 10

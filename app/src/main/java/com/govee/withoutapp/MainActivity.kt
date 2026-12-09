@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtLog: TextView
     private lateinit var txtEmpty: TextView
     private var devices: List<GoveeDeviceItem> = emptyList()
+    private val lastRgbMap = HashMap<String, Triple<Int, Int, Int>>()
     private lateinit var adapter: DeviceAdapter
 
     private val permLauncher = registerForActivityResult(
@@ -67,10 +68,10 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnScan).setOnClickListener { ensurePermsAndScan() }
         findViewById<Button>(R.id.btnAllOn).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true))) }
+            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
         }
         findViewById<Button>(R.id.btnAllOff).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(false))) }
+            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
         }
         findViewById<Button>(R.id.btnAllRed).setOnClickListener {
             devices.forEach { d -> sendColor(d, 255, 0, 0) }
@@ -99,18 +100,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, maskOverride: Int? = null) {
+        lastRgbMap[d.address] = Triple(r, g, b)
         val colorPkt = GoveePackets.colorForSpec(r, g, b, d.spec, maskOverride)
-        ble.enqueuePackets(d, listOf(GoveePackets.power(true), colorPkt))
+        ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), colorPkt))
     }
 
     private fun sendRainbowOrScene(d: GoveeDeviceItem) {
         val pkts = ArrayList<ByteArray>()
-        pkts.add(GoveePackets.power(true))
+        pkts.add(GoveePackets.power(true, d.spec))
         pkts.addAll(GoveePackets.rainbowForSpec(d.spec))
         ble.enqueuePackets(d, pkts)
     }
 
     private fun showScenesDialog(d: GoveeDeviceItem) {
+        if (d.spec.scheme == "mohuan") {
+            val names = GoveePackets.MOHUAN_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — MohuanLED сцени")
+                .setItems(names) { _, which ->
+                    val modeId = GoveePackets.MOHUAN_SCENES[which].second
+                    ble.enqueuePackets(
+                        d,
+                        listOf(
+                            GoveePackets.power(true, d.spec),
+                            GoveePackets.mohuanScene(modeId, 0x04)
+                        )
+                    )
+                }
+                .show()
+            return
+        }
         if (d.spec.segments > 1 && d.spec.scheme in setOf("h60a6", "h61a8", "h3010", "h6061")) {
             val n = d.spec.segments
             val half = n / 2
@@ -459,8 +478,8 @@ class MainActivity : AppCompatActivity() {
             h.txtMeta.text = "${d.address} • ${d.sku ?: "Govee"} (${d.spec.scheme}$segInfo)"
             h.txtRssi.text = "${d.rssi} dBm"
 
-            h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true))) }
-            h.btnOff.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(false))) }
+            h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
+            h.btnOff.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
             h.btnScenes.setOnClickListener { showScenesDialog(d) }
             h.btnRgbPicker.setOnClickListener { showRgbDialog(d) }
 
@@ -486,7 +505,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
-                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec)))
+                    val lastRgb = lastRgbMap[d.address] ?: Triple(255, 255, 255)
+                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec, lastRgb)))
                 }
             })
 
@@ -498,7 +518,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
                     val k = 2000 + sb.progress * 100
-                    ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.colorTempForSpec(k, d.spec)))
+                    ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.colorTempForSpec(k, d.spec)))
                 }
             })
         }
