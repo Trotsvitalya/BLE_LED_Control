@@ -2,7 +2,10 @@
 
 [🇬🇧 English version](README.md)
 
-Легкий нативний Android-додаток для прямого локального керування LED-стрічками та гірляндами **Govee / ihoment / Minger** по **Bluetooth Low Energy (BLE)** — без додатку Govee Home, без хмари та без інтернету.
+Легкий нативний Android-додаток для прямого локального керування LED-стрічками та гірляндами **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)** і **LotusLamp X (`ELK-*`, `MELK-*`, `ELBU-*`)** по **Bluetooth Low Energy (BLE)** — без сторонніх додатків, без хмари та без інтернету.
+
+> [!IMPORTANT]
+> **Підключайтесь і керуйте тільки своїми LED-стрічками та пристроями.** Не підключайтесь до чужих пристроїв і не надсилайте їм команди.
 
 ## Можливості
 - **Автоматичний BLE-пошук:** знаходить пристрої `Govee_*`, `ihoment_*`, `Minger_*`, `GBK_*` або за Govee Service UUID / Manufacturer ID (`0x8843`).

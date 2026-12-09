@@ -2,7 +2,10 @@
 
 [🇺🇦 Українська версія](README.uk.md)
 
-A lightweight native Android BLE controller for **Govee / ihoment / Minger** LED strips and icicle lights — works **100% locally over Bluetooth Low Energy**, with no Govee Home app, no cloud account, and no internet connection required.
+A lightweight native Android BLE controller for **Govee / ihoment / Minger**, **MohuanLED (`BJ_LED*`)**, and **LotusLamp X (`ELK-*`, `MELK-*`, `ELBU-*`)** LED strips and icicle lights — works **100% locally over Bluetooth Low Energy**, with no vendor app, no cloud account, and no internet connection required.
+
+> [!IMPORTANT]
+> **Only connect to and control your own LED strips and lighting devices.** Do not connect to or send commands to devices you do not own.
 
 ## Features
 - **Automatic BLE Discovery:** Scans nearby `Govee_*`, `ihoment_*`, `Minger_*`, `GBK_*` devices and devices advertising Govee's BLE service/manufacturer ID (`0x8843`).

@@ -14,6 +14,21 @@ object GoveePackets {
     val MOHUAN_SERVICE_UUID = "0000eea0-0000-1000-8000-00805f9b34fb"
     val MOHUAN_WRITE_UUID   = "0000ee01-0000-1000-8000-00805f9b34fb"
 
+    val LOTUS_SERVICE_UUID  = "0000fff0-0000-1000-8000-00805f9b34fb"
+    val LOTUS_WRITE_UUID    = "0000fff3-0000-1000-8000-00805f9b34fb"
+    val LOTUS_NOTIFY_UUID   = "0000fff4-0000-1000-8000-00805f9b34fb"
+
+    val LOTUS_SCENES = listOf(
+        "7 кольорів перехід" to 0x87,
+        "3 кольори перехід" to 0x88,
+        "7 кольорів дихання" to 0x8B,
+        "7 кольорів стробоскоп" to 0x95,
+        "Автоперебір (Веселка)" to 0x80,
+        "Червоне дихання" to 0x81,
+        "Зелене дихання" to 0x82,
+        "Синє дихання" to 0x83
+    )
+
     val MOHUAN_SCENES = listOf(
         "Плавний перелив (7 кольорів)" to 0x00,
         "Пульсація (RGB)" to 0x01,
@@ -63,8 +78,37 @@ object GoveePackets {
                 byteArrayOf(0x69, 0x96.toByte(), 0x02, 0x01, 0x00)
             }
         }
+        if (spec.scheme == "lotus") {
+            return lotusPacket(0x07, 0x04, if (on) 0x01 else 0x00, 0xFF, 0xFF, 0xFF, 0x00)
+        }
         return power(on)
     }
+
+    fun lotusPacket(
+        len: Int,
+        cmd: Int,
+        b3: Int = 0xFF,
+        b4: Int = 0xFF,
+        b5: Int = 0xFF,
+        b6: Int = 0xFF,
+        b7: Int = 0x00
+    ): ByteArray = byteArrayOf(
+        0x7E,
+        (len and 0xFF).toByte(),
+        (cmd and 0xFF).toByte(),
+        (b3 and 0xFF).toByte(),
+        (b4 and 0xFF).toByte(),
+        (b5 and 0xFF).toByte(),
+        (b6 and 0xFF).toByte(),
+        (b7 and 0xFF).toByte(),
+        0xEF.toByte()
+    )
+
+    fun lotusColor(r: Int, g: Int, b: Int): ByteArray =
+        lotusPacket(0x07, 0x05, 0x03, r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255), 0x10)
+
+    fun lotusScene(modeId: Int): ByteArray =
+        lotusPacket(0x07, 0x03, modeId, 0x03, 0xFF, 0xFF, 0x00)
 
     fun mohuanColor(r: Int, g: Int, b: Int): ByteArray =
         byteArrayOf(
@@ -94,6 +138,9 @@ object GoveePackets {
         lastRgb: Triple<Int, Int, Int> = Triple(255, 255, 255)
     ): ByteArray {
         val p = percent.coerceIn(1, 100)
+        if (spec.scheme == "lotus") {
+            return lotusPacket(0x04, 0x01, p, 0xFF, 0xFF, 0xFF, 0x00)
+        }
         if (spec.scheme == "mohuan") {
             val scale = p / 100f
             return mohuanColor(
@@ -128,6 +175,9 @@ object GoveePackets {
         )
 
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
+        if (spec.scheme == "lotus") {
+            return lotusColor(r, g, b)
+        }
         if (spec.scheme == "mohuan") {
             return mohuanColor(r, g, b)
         }
@@ -142,6 +192,9 @@ object GoveePackets {
     }
 
     fun rainbowForSpec(spec: GoveeModelSpec): List<ByteArray> {
+        if (spec.scheme == "lotus") {
+            return listOf(lotusScene(0x87))
+        }
         if (spec.scheme == "mohuan") {
             return listOf(mohuanScene(0x05, 0x04))
         }
@@ -165,6 +218,13 @@ object GoveePackets {
 
     fun colorTempForSpec(kelvin: Int, spec: GoveeModelSpec): ByteArray {
         val k = kelvin.coerceIn(2000, 9000)
+        if (spec.scheme == "lotus") {
+            val ratio = (k - 2000) / 7000f
+            val r = 255
+            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
+            return lotusColor(r, g, b)
+        }
         if (spec.scheme == "mohuan") {
             val ratio = (k - 2000) / 7000f
             val r = 255

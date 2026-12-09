@@ -346,6 +346,12 @@ object GoveeDeviceCatalog {
         "R707C" to GoveeModelSpec("h60a6", 12, 100)
     )
 
+    private val lotusPrefixes = listOf(
+        "ELK-", "ELK~", "ELK_", "MELK", "ELBU",
+        "LED LIGHT STRIP", "SHY-LAMPL", "BYC-", "CS-FANLED",
+        "HELK", "GLX-", "MHRS-", "SXY-", "YD-BLEDW", "OY-RGBW", "EL#"
+    )
+
     fun extractSku(name: String): String? {
         val up = name.uppercase()
         if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
@@ -356,19 +362,26 @@ object GoveeDeviceCatalog {
                 else -> "BJ_LED"
             }
         }
+        if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return up.split("_", " ").firstOrNull()?.take(14) ?: "ELK-LED"
+        }
         val m = Regex("(H[0-9A-Z]{3,5})").find(up)
         return m?.groupValues?.getOrNull(1)
     }
 
     fun specFor(name: String): GoveeModelSpec {
-        val low = name.lowercase()
-        if (low.contains("bj_led") || low.contains("mohuan")) {
+        val up = name.uppercase()
+        if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
             return GoveeModelSpec("mohuan", 1, 100)
+        }
+        if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
+            return GoveeModelSpec("lotus", 1, 100)
         }
         val sku = extractSku(name)
         if (sku != null) {
             specs[sku]?.let { return it }
         }
+        val low = name.lowercase()
         return if (low.contains("h70") || low.contains("h61a") || low.contains("h61e") || low.contains("h60a")) {
             GoveeModelSpec("h60a6", 10, 100)
         } else {

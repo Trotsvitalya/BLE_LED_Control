@@ -113,6 +113,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showScenesDialog(d: GoveeDeviceItem) {
+        if (d.spec.scheme == "lotus") {
+            val names = GoveePackets.LOTUS_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — LotusLamp X сцени")
+                .setItems(names) { _, which ->
+                    val modeId = GoveePackets.LOTUS_SCENES[which].second
+                    ble.enqueuePackets(
+                        d,
+                        listOf(
+                            GoveePackets.power(true, d.spec),
+                            GoveePackets.lotusScene(modeId)
+                        )
+                    )
+                }
+                .show()
+            return
+        }
         if (d.spec.scheme == "mohuan") {
             val names = GoveePackets.MOHUAN_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)

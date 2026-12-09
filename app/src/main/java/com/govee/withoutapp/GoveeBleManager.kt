@@ -38,6 +38,7 @@ class GoveeBleManager(
 
     private val goveeSvcUuid = ParcelUuid.fromString(GoveePackets.GOVEE_SERVICE_UUID)
     private val mohuanSvcUuid = ParcelUuid.fromString(GoveePackets.MOHUAN_SERVICE_UUID)
+    private val lotusSvcUuid = ParcelUuid.fromString(GoveePackets.LOTUS_SERVICE_UUID)
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -47,10 +48,16 @@ class GoveeBleManager(
             val hasGoveeMfg = result.scanRecord?.getManufacturerSpecificData(0x8843) != null
             val hasGoveeUuid = result.scanRecord?.serviceUuids?.contains(goveeSvcUuid) == true
             val hasMohuanUuid = result.scanRecord?.serviceUuids?.contains(mohuanSvcUuid) == true
-            val nameMatch = listOf("govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60", "bj_led", "mohuan")
-                .any { low.contains(it) }
+            val hasLotusUuid = result.scanRecord?.serviceUuids?.contains(lotusSvcUuid) == true
+            val nameMatch = listOf(
+                "govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60",
+                "bj_led", "mohuan",
+                "elk-", "elk~", "elk_", "melk", "elbu", "led light strip",
+                "shy-lampl", "byc-", "cs-fanled", "helk", "glx-", "mhrs-",
+                "sxy-", "yd-bledw", "oy-rgbw", "el#"
+            ).any { low.contains(it) }
 
-            if (!hasGoveeMfg && !hasGoveeUuid && !hasMohuanUuid && !nameMatch) return
+            if (!hasGoveeMfg && !hasGoveeUuid && !hasMohuanUuid && !hasLotusUuid && !nameMatch) return
 
             val sku = GoveeDeviceCatalog.extractSku(name)
             val spec = GoveeDeviceCatalog.specFor(name)
@@ -181,11 +188,13 @@ class GoveeBleManager(
                     return
                 }
                 val goveeSvc = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
+                val lotusSvc = gatt.getService(UUID.fromString(GoveePackets.LOTUS_SERVICE_UUID))
                 val ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
                     ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
                         ?.getCharacteristic(UUID.fromString(GoveePackets.FFE1_WRITE_UUID))
                     ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
                         ?.getCharacteristic(UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID))
+                    ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_WRITE_UUID))
 
                 if (ch == null) {
                     onLog("${job.device.name}: характеристику керування не знайдено")
@@ -194,8 +203,9 @@ class GoveeBleManager(
                 }
                 targetChar = ch
 
-                // Subscribe to 2b10 notifications (required by newer Govee controllers like H70D2)
+                // Subscribe to 2b10 (Govee) or fff4 (LotusLamp) notifications when available
                 val notifyChar = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_NOTIFY_UUID))
+                    ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_NOTIFY_UUID))
                 val cccd = notifyChar?.getDescriptor(UUID.fromString(GoveePackets.CCCD_UUID))
                 if (notifyChar != null && cccd != null) {
                     gatt.setCharacteristicNotification(notifyChar, true)
