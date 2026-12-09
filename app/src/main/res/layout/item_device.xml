@@ -102,7 +102,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:text="Увімк"
+                android:text="@string/btn_on"
                 android:textAllCaps="false"
                 android:textColor="#0B0D10"
                 android:textSize="12sp"
@@ -126,7 +126,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:text="Вимк"
+                android:text="@string/btn_off"
                 android:textAllCaps="false"
                 android:textColor="#F8FAFC"
                 android:textSize="12sp"
@@ -150,7 +150,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:text="Сцени"
+                android:text="@string/btn_scenes"
                 android:textAllCaps="false"
                 android:textColor="#F8FAFC"
                 android:textSize="12sp"
@@ -173,7 +173,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:text="Колір"
+                android:text="@string/btn_color"
                 android:textAllCaps="false"
                 android:textColor="#B7F300"
                 android:textSize="12sp"
@@ -287,7 +287,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Яскравість"
+                android:text="@string/brightness_label"
                 android:textColor="#8E95A2"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -326,7 +326,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Температура"
+                android:text="@string/temp_label"
                 android:textColor="#8E95A2"
                 android:textSize="12sp"
                 android:textStyle="bold" />

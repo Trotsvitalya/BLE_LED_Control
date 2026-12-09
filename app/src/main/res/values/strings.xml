@@ -1,3 +1,41 @@
 <resources>
     <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">Quick control (all)</string>
+    <string name="btn_on">ON</string>
+    <string name="btn_off">OFF</string>
+    <string name="btn_red">Red</string>
+    <string name="btn_rainbow">Rainbow</string>
+    <string name="btn_scan">Scan BLE</string>
+    <string name="btn_scenes">Scenes</string>
+    <string name="btn_color">Color</string>
+    <string name="empty_hint">Tap "Scan BLE" to find your Govee, MohuanLED, LotusLamp, Triones, SP110E or Playbulb lights</string>
+    <string name="status_ready">Ready to scan</string>
+    <string name="brightness_label">Brightness</string>
+    <string name="temp_label">Temperature</string>
+    <string name="bri_value_fmt">Bri: %d%%</string>
+    <string name="temp_value_fmt">White: %dK</string>
+    <string name="perm_required">Bluetooth permissions are required for BLE scanning</string>
+    <string name="enable_bt">Please turn on Bluetooth on your phone!</string>
+    <string name="scanning_start">Scanning BLE (%d s)…</string>
+    <string name="scanning_done">Scan finished. Found: %d</string>
+    <string name="connecting_fmt">Connecting to %1$s%2$s…</string>
+    <string name="attempt_fmt"> (attempt %d/3)</string>
+    <string name="timeout_retry">%s: timeout, retrying…</string>
+    <string name="timeout_failed">%s: failed to connect (timeout)</string>
+    <string name="retry_status_fmt">%1$s: status=%2$d, retrying (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s: disconnected (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s: services error (%2$d)</string>
+    <string name="char_not_found">%s: control characteristic not found</string>
+    <string name="ok_packets">%1$s: OK (%2$d pkts)</string>
+    <string name="write_err_pkt">%1$s: packet write error #%2$d</string>
+    <string name="write_status_fmt">%1$s: write status=%2$d</string>
+    <string name="color_dialog_title">%s — Color (HSV / RGB)</string>
+    <string name="hue_label">Hue</string>
+    <string name="sat_label">Saturation</string>
+    <string name="val_label">Value</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="scenes_title">%s — Built-in Scenes</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
 </resources>

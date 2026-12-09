@@ -35,9 +35,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Govee • MohuanLED • Lotus • Triones • SP110E"
+                android:text="@string/subtitle_models"
                 android:textColor="#8E95A2"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
@@ -75,7 +75,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:text="Швидке керування всіма"
+                android:text="@string/quick_control_all"
                 android:textColor="#8E95A2"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -102,7 +102,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:singleLine="true"
-                    android:text="Увімк"
+                    android:text="@string/btn_on"
                     android:textAllCaps="false"
                     android:textColor="#F8FAFC"
                     android:textSize="12sp"
@@ -126,7 +126,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:singleLine="true"
-                    android:text="Вимк"
+                    android:text="@string/btn_off"
                     android:textAllCaps="false"
                     android:textColor="#F8FAFC"
                     android:textSize="12sp"
@@ -150,7 +150,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:singleLine="true"
-                    android:text="Червон."
+                    android:text="@string/btn_red"
                     android:textAllCaps="false"
                     android:textColor="#FCA5A5"
                     android:textSize="12sp"
@@ -173,7 +173,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:singleLine="true"
-                    android:text="Веселка"
+                    android:text="@string/btn_rainbow"
                     android:textAllCaps="false"
                     android:textColor="#B7F300"
                     android:textSize="12sp"
@@ -196,7 +196,7 @@
                 android:insetBottom="0dp"
                 android:maxLines="1"
                 android:singleLine="true"
-                android:text="Сканувати BLE"
+                android:text="@string/btn_scan"
                 android:textAllCaps="false"
                 android:textColor="#0B0D10"
                 android:textSize="14sp"
@@ -213,7 +213,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="28dp"
-        android:text="Натисніть «Сканувати BLE», щоб знайти ваші стрічки Govee, MohuanLED або LotusLamp X"
+        android:text="@string/empty_hint"
         android:textColor="#6B7280"
         android:textSize="14sp" />
 
@@ -247,7 +247,7 @@
             android:paddingTop="10dp"
             android:paddingEnd="14dp"
             android:paddingBottom="10dp"
-            android:text="Готовий до сканування"
+            android:text="@string/status_ready"
             android:textColor="#8E95A2"
             android:textSize="12sp" />
     </com.google.android.material.card.MaterialCardView>

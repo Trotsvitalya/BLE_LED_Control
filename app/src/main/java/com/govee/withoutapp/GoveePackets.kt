@@ -17,6 +17,7 @@ object GoveePackets {
     val LOTUS_SERVICE_UUID  = "0000fff0-0000-1000-8000-00805f9b34fb"
     val LOTUS_WRITE_UUID    = "0000fff3-0000-1000-8000-00805f9b34fb"
     val LOTUS_NOTIFY_UUID   = "0000fff4-0000-1000-8000-00805f9b34fb"
+    val PLAYBULB_WRITE_UUID = "0000fffc-0000-1000-8000-00805f9b34fb"
 
     val TRIONES_WRITE_UUIDS = listOf(
         "0000ff01-0000-1000-8000-00805f9b34fb",
@@ -117,8 +118,23 @@ object GoveePackets {
         if (spec.scheme == "sp110e") {
             return byteArrayOf(0x00, 0x00, 0x00, if (on) 0xAA.toByte() else 0xAB.toByte())
         }
+        if (spec.scheme == "playbulb") {
+            return if (on) {
+                byteArrayOf(0xFF.toByte(), 0x00, 0x00, 0x00)
+            } else {
+                byteArrayOf(0x00, 0x00, 0x00, 0x00)
+            }
+        }
         return power(on)
     }
+
+    fun playbulbColor(r: Int, g: Int, b: Int): ByteArray =
+        byteArrayOf(
+            0x00,
+            r.coerceIn(0, 255).toByte(),
+            g.coerceIn(0, 255).toByte(),
+            b.coerceIn(0, 255).toByte()
+        )
 
     fun trionesColor(r: Int, g: Int, b: Int): ByteArray =
         byteArrayOf(
@@ -204,6 +220,14 @@ object GoveePackets {
         lastRgb: Triple<Int, Int, Int> = Triple(255, 255, 255)
     ): ByteArray {
         val p = percent.coerceIn(1, 100)
+        if (spec.scheme == "playbulb") {
+            val scale = p / 100f
+            return playbulbColor(
+                (lastRgb.first * scale).toInt(),
+                (lastRgb.second * scale).toInt(),
+                (lastRgb.third * scale).toInt()
+            )
+        }
         if (spec.scheme == "sp110e") {
             val bri = (p * 255 / 100).coerceIn(1, 255)
             return byteArrayOf(bri.toByte(), 0x00, 0x00, 0x2A)
@@ -253,6 +277,9 @@ object GoveePackets {
         )
 
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
+        if (spec.scheme == "playbulb") {
+            return playbulbColor(r, g, b)
+        }
         if (spec.scheme == "sp110e") {
             return sp110eColor(r, g, b)
         }
@@ -276,6 +303,9 @@ object GoveePackets {
     }
 
     fun rainbowForSpec(spec: GoveeModelSpec): List<ByteArray> {
+        if (spec.scheme == "playbulb") {
+            return listOf(byteArrayOf(0x00, 0xFF.toByte(), 0x00, 0x00, 0x03, 0x00, 0x0A, 0x00))
+        }
         if (spec.scheme == "sp110e") {
             return listOf(sp110eScene(0x01))
         }
@@ -308,6 +338,13 @@ object GoveePackets {
 
     fun colorTempForSpec(kelvin: Int, spec: GoveeModelSpec): ByteArray {
         val k = kelvin.coerceIn(2000, 9000)
+        if (spec.scheme == "playbulb") {
+            val ratio = (k - 2000) / 7000f
+            val r = 255
+            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
+            return playbulbColor(r, g, b)
+        }
         if (spec.scheme == "sp110e" || spec.scheme == "triones") {
             val ratio = (k - 2000) / 7000f
             val r = 255

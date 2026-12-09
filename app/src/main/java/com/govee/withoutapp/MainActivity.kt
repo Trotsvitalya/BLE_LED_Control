@@ -39,7 +39,7 @@ class MainActivity : AppCompatActivity() {
         if (granted.values.all { it }) {
             ble.startScan()
         } else {
-            appendLog("Потрібні дозволи Bluetooth/Location для сканування BLE.")
+            appendLog(getString(R.string.perm_required))
         }
     }
 
@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
                 "Тепле золото (Всі $n сегм.)"
             )
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — RGBIC ($n сегм.)")
+                .setTitle(getString(R.string.rgbic_title, d.name, n))
                 .setItems(options) { _, which ->
                     when (which) {
                         0 -> sendRainbowOrScene(d)
@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val names = GoveePackets.LEGACY_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — Вбудовані сцени")
+                .setTitle(getString(R.string.scenes_title, d.name))
                 .setItems(names) { _, which ->
                     val sceneId = GoveePackets.LEGACY_SCENES[which].second
                     ble.enqueuePackets(d, listOf(GoveePackets.power(true), GoveePackets.sceneLegacy(sceneId)))
@@ -455,13 +455,13 @@ class MainActivity : AppCompatActivity() {
         makeGradientSlider(rgbContainer, "Green (G)", 255, g, gBar) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
         makeGradientSlider(rgbContainer, "Blue (B)", 255, b, bBar) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
 
-        makeGradientSlider(hsvContainer, "Відтінок (Hue)", 360, 0, hueBar) {
+        makeGradientSlider(hsvContainer, getString(R.string.hue_label), 360, 0, hueBar) {
             hsv[0] = it.toFloat(); syncFromHsv()
         }.also { sbH = it.first; txtH = it.second }
-        makeGradientSlider(hsvContainer, "Насиченість (Saturation)", 100, 100, satBar) {
+        makeGradientSlider(hsvContainer, getString(R.string.sat_label), 100, 100, satBar) {
             hsv[1] = it / 100f; syncFromHsv()
         }.also { sbS = it.first; txtS = it.second }
-        makeGradientSlider(hsvContainer, "Яскравість (Value)", 100, 100, valBar) {
+        makeGradientSlider(hsvContainer, getString(R.string.val_label), 100, 100, valBar) {
             hsv[2] = it / 100f; syncFromHsv()
         }.also { sbV = it.first; txtV = it.second }
 
@@ -478,10 +478,10 @@ class MainActivity : AppCompatActivity() {
         syncFromRgb()
 
         AlertDialog.Builder(this)
-            .setTitle("${d.name} — Колір (HSV / RGB)")
+            .setTitle(getString(R.string.color_dialog_title, d.name))
             .setView(box)
-            .setPositiveButton("Застосувати") { _, _ -> sendColor(d, r, g, b) }
-            .setNegativeButton("Скасувати", null)
+            .setPositiveButton(getString(R.string.apply)) { _, _ -> sendColor(d, r, g, b) }
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
@@ -552,7 +552,7 @@ class MainActivity : AppCompatActivity() {
 
             h.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    h.txtBriVal.text = "Яскр: ${p.coerceAtLeast(1)}%"
+                    h.txtBriVal.text = getString(R.string.bri_value_fmt, p.coerceAtLeast(1))
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
@@ -564,7 +564,7 @@ class MainActivity : AppCompatActivity() {
             h.seekTemp.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     val k = 2000 + p * 100
-                    h.txtTempVal.text = "Білий: ${k}K"
+                    h.txtTempVal.text = getString(R.string.temp_value_fmt, k)
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {

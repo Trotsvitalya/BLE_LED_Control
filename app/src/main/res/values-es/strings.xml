@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">Control rápido (todos)</string>
+    <string name="btn_on">Encend.</string>
+    <string name="btn_off">Apagar</string>
+    <string name="btn_red">Rojo</string>
+    <string name="btn_rainbow">Arcoíris</string>
+    <string name="btn_scan">Escanear BLE</string>
+    <string name="btn_scenes">Escenas</string>
+    <string name="btn_color">Color</string>
+    <string name="empty_hint">Pulsa «Escanear BLE» para buscar tus tiras LED Govee, MohuanLED, LotusLamp, Triones, SP110E o Playbulb</string>
+    <string name="status_ready">Listo para escanear</string>
+    <string name="brightness_label">Brillo</string>
+    <string name="temp_label">Temperatura</string>
+    <string name="bri_value_fmt">Brillo: %d%%</string>
+    <string name="temp_value_fmt">Blanco: %dK</string>
+    <string name="perm_required">Se requieren permisos de Bluetooth para escanear BLE</string>
+    <string name="enable_bt">¡Activa el Bluetooth en tu teléfono!</string>
+    <string name="scanning_start">Escaneando BLE (%d s)…</string>
+    <string name="scanning_done">Escaneo finalizado. Encontrados: %d</string>
+    <string name="connecting_fmt">Conectando a %1$s%2$s…</string>
+    <string name="attempt_fmt"> (intento %d/3)</string>
+    <string name="timeout_retry">%s: tiempo agotado, reintentando…</string>
+    <string name="timeout_failed">%s: error al conectar (tiempo agotado)</string>
+    <string name="retry_status_fmt">%1$s: estado=%2$d, reintento (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s: desconectado (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s: error de servicios (%2$d)</string>
+    <string name="char_not_found">%s: característica no encontrada</string>
+    <string name="ok_packets">%1$s: OK (%2$d paq.)</string>
+    <string name="write_err_pkt">%1$s: error al escribir paquete #%2$d</string>
+    <string name="write_status_fmt">%1$s: estado de escritura=%2$d</string>
+    <string name="color_dialog_title">%s — Color (HSV / RGB)</string>
+    <string name="hue_label">Tono (Hue)</string>
+    <string name="sat_label">Saturación</string>
+    <string name="val_label">Valor (Brillo)</string>
+    <string name="apply">Aplicar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="scenes_title">%s — Escenas</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
+</resources>

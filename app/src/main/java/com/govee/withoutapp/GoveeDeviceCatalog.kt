@@ -350,16 +350,20 @@ object GoveeDeviceCatalog {
         "ELK-", "ELK~", "ELK_", "MELK", "ELBU",
         "LED LIGHT STRIP", "SHY-LAMPL", "BYC-", "CS-FANLED",
         "HELK", "GLX-", "MHRS-", "SXY-", "YD-BLEDW", "OY-RGBW", "EL#",
-        "JACKYLED"
+        "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS"
     )
 
     private val trionesPrefixes = listOf(
-        "TRIONES", "LEDBLUE", "LEDBLE", "DREAM~", "QHM-", "LEDNETWF", "HAPPYLIGHTING"
+        "TRIONES", "LEDBLUE", "LEDBLE", "DREAM~", "QHM-", "LEDNET",
+        "HAPPYLIGHTING", "ZENGGE", "SURPLIFE", "MAGICHUE", "LED_DMX", "DMX-"
     )
+
+    private val spSeriesPrefixes = listOf("SP110E", "SP105E", "SP107E", "SP108E")
 
     fun extractSku(name: String): String? {
         val up = name.uppercase()
-        if (up.contains("SP110E")) return "SP110E"
+        if (up.contains("PLAYBULB")) return "PLAYBULB"
+        spSeriesPrefixes.firstOrNull { up.contains(it) }?.let { return it }
         if (trionesPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return up.split(":", "-", "~", "_").firstOrNull()?.take(14) ?: "Triones"
         }
@@ -372,7 +376,7 @@ object GoveeDeviceCatalog {
             }
         }
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
-            return up.split("_", " ").firstOrNull()?.take(14) ?: "ELK-LED"
+            return up.split("_", " ", "~").firstOrNull()?.take(14) ?: "ELK-LED"
         }
         val m = Regex("(H[0-9A-Z]{3,5})").find(up)
         return m?.groupValues?.getOrNull(1)
@@ -380,7 +384,10 @@ object GoveeDeviceCatalog {
 
     fun specFor(name: String): GoveeModelSpec {
         val up = name.uppercase()
-        if (up.contains("SP110E")) {
+        if (up.contains("PLAYBULB")) {
+            return GoveeModelSpec("playbulb", 1, 100)
+        }
+        if (spSeriesPrefixes.any { up.contains(it) }) {
             return GoveeModelSpec("sp110e", 1, 255)
         }
         if (trionesPrefixes.any { up.startsWith(it) || up.contains(it) }) {

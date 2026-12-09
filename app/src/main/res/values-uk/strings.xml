@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">Швидке керування всіма</string>
+    <string name="btn_on">Увімк</string>
+    <string name="btn_off">Вимк</string>
+    <string name="btn_red">Червон.</string>
+    <string name="btn_rainbow">Веселка</string>
+    <string name="btn_scan">Сканувати BLE</string>
+    <string name="btn_scenes">Сцени</string>
+    <string name="btn_color">Колір</string>
+    <string name="empty_hint">Натисніть «Сканувати BLE», щоб знайти ваші стрічки Govee, MohuanLED, LotusLamp, Triones, SP110E або Playbulb</string>
+    <string name="status_ready">Готовий до сканування</string>
+    <string name="brightness_label">Яскравість</string>
+    <string name="temp_label">Температура</string>
+    <string name="bri_value_fmt">Яскр: %d%%</string>
+    <string name="temp_value_fmt">Білий: %dK</string>
+    <string name="perm_required">Потрібні дозволи Bluetooth для пошуку BLE-пристроїв</string>
+    <string name="enable_bt">Увімкніть Bluetooth на телефоні!</string>
+    <string name="scanning_start">Сканування BLE (%d с)…</string>
+    <string name="scanning_done">Сканування завершено. Знайдено: %d</string>
+    <string name="connecting_fmt">Підключення до %1$s%2$s…</string>
+    <string name="attempt_fmt"> (спроба %d/3)</string>
+    <string name="timeout_retry">%s: таймаут, повтор…</string>
+    <string name="timeout_failed">%s: не вдалося підключитися (таймаут)</string>
+    <string name="retry_status_fmt">%1$s: статус=%2$d, повтор (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s: відключено (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s: помилка сервісів (%2$d)</string>
+    <string name="char_not_found">%s: характеристику керування не знайдено</string>
+    <string name="ok_packets">%1$s: OK (%2$d пак.)</string>
+    <string name="write_err_pkt">%1$s: помилка запису пакета #%2$d</string>
+    <string name="write_status_fmt">%1$s: статус запису=%2$d</string>
+    <string name="color_dialog_title">%s — Колір (HSV / RGB)</string>
+    <string name="hue_label">Відтінок (Hue)</string>
+    <string name="sat_label">Насиченість (Saturation)</string>
+    <string name="val_label">Яскравість (Value)</string>
+    <string name="apply">Застосувати</string>
+    <string name="cancel">Скасувати</string>
+    <string name="scenes_title">%s — Вбудовані сцени</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d сегм.)</string>
+</resources>

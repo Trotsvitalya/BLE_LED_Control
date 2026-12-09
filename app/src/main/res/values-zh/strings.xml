@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">全部快速控制</string>
+    <string name="btn_on">开启</string>
+    <string name="btn_off">关闭</string>
+    <string name="btn_red">红色</string>
+    <string name="btn_rainbow">彩虹</string>
+    <string name="btn_scan">扫描 BLE</string>
+    <string name="btn_scenes">场景</string>
+    <string name="btn_color">颜色</string>
+    <string name="empty_hint">点击「扫描 BLE」查找您的 Govee、MohuanLED、LotusLamp、Triones、SP110E 或 Playbulb 灯带</string>
+    <string name="status_ready">准备扫描</string>
+    <string name="brightness_label">亮度</string>
+    <string name="temp_label">色温</string>
+    <string name="bri_value_fmt">亮度: %d%%</string>
+    <string name="temp_value_fmt">白光: %dK</string>
+    <string name="perm_required">BLE 扫描需要蓝牙权限</string>
+    <string name="enable_bt">请先打开手机蓝牙！</string>
+    <string name="scanning_start">正在扫描 BLE (%d 秒)…</string>
+    <string name="scanning_done">扫描完成，发现设备：%d</string>
+    <string name="connecting_fmt">正在连接 %1$s%2$s…</string>
+    <string name="attempt_fmt"> (第 %d/3 次)</string>
+    <string name="timeout_retry">%s：连接超时，正在重试…</string>
+    <string name="timeout_failed">%s：连接失败（超时）</string>
+    <string name="retry_status_fmt">%1$s：状态=%2$d，重试 (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s：已断开 (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s：服务发现失败 (%2$d)</string>
+    <string name="char_not_found">%s：未找到控制特征值</string>
+    <string name="ok_packets">%1$s：成功 (%2$d 包)</string>
+    <string name="write_err_pkt">%1$s：数据包 #%2$d 写入失败</string>
+    <string name="write_status_fmt">%1$s：写入状态=%2$d</string>
+    <string name="color_dialog_title">%s — 颜色 (HSV / RGB)</string>
+    <string name="hue_label">色相 (Hue)</string>
+    <string name="sat_label">饱和度 (Saturation)</string>
+    <string name="val_label">明度 (Value)</string>
+    <string name="apply">应用</string>
+    <string name="cancel">取消</string>
+    <string name="scenes_title">%s — 内置场景</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d 段)</string>
+</resources>

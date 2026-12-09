@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">Szybkie sterowanie (wszystkie)</string>
+    <string name="btn_on">Włącz</string>
+    <string name="btn_off">Wyłącz</string>
+    <string name="btn_red">Czerw.</string>
+    <string name="btn_rainbow">Tęcza</string>
+    <string name="btn_scan">Skanuj BLE</string>
+    <string name="btn_scenes">Sceny</string>
+    <string name="btn_color">Kolor</string>
+    <string name="empty_hint">Naciśnij «Skanuj BLE», aby znaleźć taśmy Govee, MohuanLED, LotusLamp, Triones, SP110E lub Playbulb</string>
+    <string name="status_ready">Gotowy do skanowania</string>
+    <string name="brightness_label">Jasność</string>
+    <string name="temp_label">Temperatura</string>
+    <string name="bri_value_fmt">Jasn: %d%%</string>
+    <string name="temp_value_fmt">Biel: %dK</string>
+    <string name="perm_required">Wymagane są uprawnienia Bluetooth do skanowania BLE</string>
+    <string name="enable_bt">Włącz Bluetooth w telefonie!</string>
+    <string name="scanning_start">Skanowanie BLE (%d s)…</string>
+    <string name="scanning_done">Zakończono. Znaleziono: %d</string>
+    <string name="connecting_fmt">Łączenie z %1$s%2$s…</string>
+    <string name="attempt_fmt"> (próba %d/3)</string>
+    <string name="timeout_retry">%s: przekroczono czas, ponawiam…</string>
+    <string name="timeout_failed">%s: nie udało się połączyć</string>
+    <string name="retry_status_fmt">%1$s: status=%2$d, próba (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s: rozłączono (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s: błąd usług (%2$d)</string>
+    <string name="char_not_found">%s: nie znaleziono charakterystyki</string>
+    <string name="ok_packets">%1$s: OK (%2$d pak.)</string>
+    <string name="write_err_pkt">%1$s: błąd zapisu pakietu #%2$d</string>
+    <string name="write_status_fmt">%1$s: status zapisu=%2$d</string>
+    <string name="color_dialog_title">%s — Kolor (HSV / RGB)</string>
+    <string name="hue_label">Odcień (Hue)</string>
+    <string name="sat_label">Nasycenie</string>
+    <string name="val_label">Jasność (Value)</string>
+    <string name="apply">Zastosuj</string>
+    <string name="cancel">Anuluj</string>
+    <string name="scenes_title">%s — Sceny</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
+</resources>

@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">BLE LED Control</string>
+    <string name="subtitle_models">Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb</string>
+    <string name="quick_control_all">Controle rápido (todos)</string>
+    <string name="btn_on">Ligar</string>
+    <string name="btn_off">Deslig.</string>
+    <string name="btn_red">Verm.</string>
+    <string name="btn_rainbow">Arco-íris</string>
+    <string name="btn_scan">Escanear BLE</string>
+    <string name="btn_scenes">Cenas</string>
+    <string name="btn_color">Cor</string>
+    <string name="empty_hint">Toque em «Escanear BLE» para encontrar suas fitas Govee, MohuanLED, LotusLamp, Triones, SP110E ou Playbulb</string>
+    <string name="status_ready">Pronto para escanear</string>
+    <string name="brightness_label">Brilho</string>
+    <string name="temp_label">Temperatura</string>
+    <string name="bri_value_fmt">Brilho: %d%%</string>
+    <string name="temp_value_fmt">Branco: %dK</string>
+    <string name="perm_required">Permissões de Bluetooth são necessárias para o scan BLE</string>
+    <string name="enable_bt">Ative o Bluetooth no telefone!</string>
+    <string name="scanning_start">Escaneando BLE (%d s)…</string>
+    <string name="scanning_done">Concluído. Encontrados: %d</string>
+    <string name="connecting_fmt">Conectando a %1$s%2$s…</string>
+    <string name="attempt_fmt"> (tentativa %d/3)</string>
+    <string name="timeout_retry">%s: tempo esgotado, tentando…</string>
+    <string name="timeout_failed">%s: falha ao conectar (timeout)</string>
+    <string name="retry_status_fmt">%1$s: status=%2$d, tentativa (%3$d/3)…</string>
+    <string name="disconnected_fmt">%1$s: desconectado (status=%2$d)</string>
+    <string name="services_err_fmt">%1$s: erro de serviços (%2$d)</string>
+    <string name="char_not_found">%s: característica não encontrada</string>
+    <string name="ok_packets">%1$s: OK (%2$d pac.)</string>
+    <string name="write_err_pkt">%1$s: erro ao gravar pacote #%2$d</string>
+    <string name="write_status_fmt">%1$s: status de gravação=%2$d</string>
+    <string name="color_dialog_title">%s — Cor (HSV / RGB)</string>
+    <string name="hue_label">Matiz (Hue)</string>
+    <string name="sat_label">Saturação</string>
+    <string name="val_label">Valor</string>
+    <string name="apply">Aplicar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="scenes_title">%s — Cenas</string>
+    <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
+</resources>
