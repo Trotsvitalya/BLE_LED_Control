@@ -50,15 +50,39 @@ object GoveePackets {
     )
 
     val LOTUS_SCENES = listOf(
-        "3-Color Jump" to 0x87,
-        "7-Color Jump" to 0x88,
-        "3-Color Gradient" to 0x89,
         "7-Color Gradient" to 0x8A,
+        "3-Color Gradient" to 0x89,
+        "7-Color Jump" to 0x88,
+        "3-Color Jump" to 0x87,
+        "7-Color Breathe" to 0xA2,
+        "7-Color Strobe" to 0x95,
+        "3-Color Strobe" to 0xA1,
         "Red Gradient" to 0x8B,
         "Green Gradient" to 0x8C,
         "Blue Gradient" to 0x8D,
-        "7-Color Strobe" to 0x95,
-        "Sunrise Effect" to 0x9D
+        "Yellow Gradient" to 0x8E,
+        "Cyan Gradient" to 0x8F,
+        "Purple Gradient" to 0x90,
+        "White Gradient" to 0x91,
+        "Red-Green Gradient" to 0x92,
+        "Red-Blue Gradient" to 0x93,
+        "Green-Blue Gradient" to 0x94,
+        "Red Strobe" to 0x96,
+        "Green Strobe" to 0x97,
+        "Blue Strobe" to 0x98,
+        "Yellow Strobe" to 0x99,
+        "Cyan Strobe" to 0x9A,
+        "Purple Strobe" to 0x9B,
+        "White Strobe" to 0x9C,
+        "Sunrise Effect" to 0x9D,
+        "Sunset Effect" to 0x9E,
+        "Current Color Gradient" to 0xAD,
+        "Current Color Strobe" to 0x9F,
+        "Random Rhythm" to 0xAF,
+        "Working" to 0xE1,
+        "Reading" to 0xE2,
+        "Cool & Warm Gradient" to 0xE3,
+        "Cool & Warm Jump" to 0xE4
     )
 
     val MOHUAN_SCENES = listOf(
@@ -384,7 +408,7 @@ object GoveePackets {
             return listOf(trionesScene(0x25, 0x08))
         }
         if (spec.scheme == "lotus") {
-            return listOf(lotusScene(0x87))
+            return listOf(lotusScene(0x8A))
         }
         if (spec.scheme == "mohuan") {
             return listOf(mohuanScene(0x05, 0x04))
