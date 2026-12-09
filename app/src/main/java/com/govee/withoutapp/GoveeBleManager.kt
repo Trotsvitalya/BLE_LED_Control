@@ -151,6 +151,7 @@ class GoveeBleManager(
         }
         mainHandler.postDelayed(timeoutRunnable, 10000)
 
+        val transport = if (attempt >= 3) BluetoothDevice.TRANSPORT_AUTO else BluetoothDevice.TRANSPORT_LE
         activeGatt = remote.connectGatt(context, false, object : BluetoothGattCallback() {
             private var pktIndex = 0
             private var targetChar: BluetoothGattCharacteristic? = null
@@ -207,6 +208,15 @@ class GoveeBleManager(
                         if (ch != null) break
                     }
                 }
+                if (ch == null && job.device.spec.scheme == "mohuan") {
+                    val ee01 = UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID)
+                    ch = gatt.services.firstNotNullOfOrNull { it.getCharacteristic(ee01) }
+                        ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
+                            ?.characteristics
+                            ?.firstOrNull {
+                                (it.properties and (BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0
+                            }
+                }
                 if (ch == null) {
                     ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
                         ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
@@ -217,7 +227,8 @@ class GoveeBleManager(
                 }
 
                 if (ch == null) {
-                    onLog(context.getString(R.string.char_not_found, job.device.name))
+                    val svcs = gatt.services.joinToString(",") { it.uuid.toString().substring(4, 8) }
+                    onLog("${context.getString(R.string.char_not_found, job.device.name)} [$svcs]")
                     finishGatt(gatt)
                     return
                 }
@@ -279,6 +290,6 @@ class GoveeBleManager(
                 }
                 mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
             }
-        }, BluetoothDevice.TRANSPORT_LE)
+        }, transport)
     }
 }
