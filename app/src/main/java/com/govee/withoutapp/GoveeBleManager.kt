@@ -107,7 +107,7 @@ class GoveeBleManager(
         }
     }
 
-    private fun connectAndSend(job: GoveeDeviceItem, attempt: Int) {
+    private fun connectAndSend(job: WriteJob, attempt: Int) {
         val label = if (attempt == 1) "" else " (спроба $attempt/3)"
         onLog("Підключення до ${job.device.name}$label...")
 
