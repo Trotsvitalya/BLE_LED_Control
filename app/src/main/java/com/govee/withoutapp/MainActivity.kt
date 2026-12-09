@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtEmpty: TextView
     private var devices: List<GoveeDeviceItem> = emptyList()
     private val lastRgbMap = HashMap<String, Triple<Int, Int, Int>>()
+    private val lastModeMap = HashMap<String, Int>()
     private lateinit var adapter: DeviceAdapter
 
     private val permLauncher = registerForActivityResult(
@@ -119,6 +120,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("${d.name} — SP110E ефекти")
                 .setItems(names) { _, which ->
                     val modeId = GoveePackets.SP110E_SCENES[which].second
+                    lastModeMap[d.address] = modeId
                     ble.enqueuePackets(
                         d,
                         listOf(
@@ -136,6 +138,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("${d.name} — Triones / LEDBlue сцени")
                 .setItems(names) { _, which ->
                     val modeId = GoveePackets.TRIONES_SCENES[which].second
+                    lastModeMap[d.address] = modeId
                     ble.enqueuePackets(
                         d,
                         listOf(
@@ -148,18 +151,41 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (d.spec.scheme == "lotus") {
-            val names = GoveePackets.LOTUS_SCENES.map { it.first }.toTypedArray()
+            val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
+            val baseScenes = GoveePackets.LOTUS_SCENES
+            val names = if (isTvCamera) {
+                (baseScenes.map { it.first } + listOf(
+                    "TV Camera Ambilight (Picker)",
+                    "TV Camera Sync Request",
+                    "TV LED Direction: CW",
+                    "TV LED Direction: CCW"
+                )).toTypedArray()
+            } else {
+                baseScenes.map { it.first }.toTypedArray()
+            }
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — LotusLamp X сцени")
+                .setTitle("${d.name} — LotusLamp X")
                 .setItems(names) { _, which ->
-                    val modeId = GoveePackets.LOTUS_SCENES[which].second
-                    ble.enqueuePackets(
-                        d,
-                        listOf(
-                            GoveePackets.power(true, d.spec),
-                            GoveePackets.lotusScene(modeId)
+                    if (which < baseScenes.size) {
+                        val modeId = baseScenes[which].second
+                        lastModeMap[d.address] = modeId
+                        ble.enqueuePackets(
+                            d,
+                            listOf(
+                                GoveePackets.power(true, d.spec),
+                                GoveePackets.lotusScene(modeId)
+                            )
                         )
-                    )
+                    } else {
+                        val extraIdx = which - baseScenes.size
+                        val pkt = when (extraIdx) {
+                            0 -> GoveePackets.tvCameraPickerMode()
+                            1 -> GoveePackets.tvCameraRequestSync()
+                            2 -> GoveePackets.tvLedDirection(true)
+                            else -> GoveePackets.tvLedDirection(false)
+                        }
+                        ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
+                    }
                 }
                 .show()
             return
@@ -167,9 +193,10 @@ class MainActivity : AppCompatActivity() {
         if (d.spec.scheme == "mohuan") {
             val names = GoveePackets.MOHUAN_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — MohuanLED сцени")
+                .setTitle("${d.name} — MohuanLED")
                 .setItems(names) { _, which ->
                     val modeId = GoveePackets.MOHUAN_SCENES[which].second
+                    lastModeMap[d.address] = modeId
                     ble.enqueuePackets(
                         d,
                         listOf(
@@ -511,6 +538,9 @@ class MainActivity : AppCompatActivity() {
             val swatchWhite: View = v.findViewById(R.id.swatchWhite)
             val seekBrightness: SeekBar = v.findViewById(R.id.seekBrightness)
             val seekTemp: SeekBar = v.findViewById(R.id.seekTemp)
+            val layoutSpeed: View = v.findViewById(R.id.layoutSpeed)
+            val txtSpeedVal: TextView = v.findViewById(R.id.txtSpeedVal)
+            val seekSpeed: SeekBar = v.findViewById(R.id.seekSpeed)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -572,6 +602,26 @@ class MainActivity : AppCompatActivity() {
                     ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.colorTempForSpec(k, d.spec)))
                 }
             })
+
+            if (GoveePackets.supportsSpeed(d.spec)) {
+                h.layoutSpeed.visibility = View.VISIBLE
+                h.seekSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        h.txtSpeedVal.text = "${p + 1}%"
+                    }
+                    override fun onStartTrackingTouch(sb: SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: SeekBar) {
+                        val sp = sb.progress + 1
+                        val lastRgb = lastRgbMap[d.address] ?: Triple(255, 0, 0)
+                        val pkt = GoveePackets.speedForSpec(sp, d.spec, lastModeMap[d.address], lastRgb)
+                        if (pkt != null) {
+                            ble.enqueuePackets(d, listOf(pkt))
+                        }
+                    }
+                })
+            } else {
+                h.layoutSpeed.visibility = View.GONE
+            }
         }
     }
 }

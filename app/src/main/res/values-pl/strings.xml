@@ -12,6 +12,7 @@
     <string name="empty_hint">Naciśnij «Skanuj BLE», aby znaleźć taśmy Govee, MohuanLED, LotusLamp, Triones, SP110E lub Playbulb</string>
     <string name="status_ready">Gotowy do skanowania</string>
     <string name="brightness_label">Jasność</string>
+    <string name="speed_label">Prędkość</string>
     <string name="temp_label">Temperatura</string>
     <string name="bri_value_fmt">Jasn: %d%%</string>
     <string name="temp_value_fmt">Biel: %dK</string>

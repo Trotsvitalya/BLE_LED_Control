@@ -50,14 +50,15 @@ object GoveePackets {
     )
 
     val LOTUS_SCENES = listOf(
-        "7 кольорів перехід" to 0x87,
-        "3 кольори перехід" to 0x88,
-        "7 кольорів дихання" to 0x8B,
-        "7 кольорів стробоскоп" to 0x95,
-        "Автоперебір (Веселка)" to 0x80,
-        "Червоне дихання" to 0x81,
-        "Зелене дихання" to 0x82,
-        "Синє дихання" to 0x83
+        "3-Color Jump" to 0x87,
+        "7-Color Jump" to 0x88,
+        "3-Color Gradient" to 0x89,
+        "7-Color Gradient" to 0x8A,
+        "Red Gradient" to 0x8B,
+        "Green Gradient" to 0x8C,
+        "Blue Gradient" to 0x8D,
+        "7-Color Strobe" to 0x95,
+        "Sunrise Effect" to 0x9D
     )
 
     val MOHUAN_SCENES = listOf(
@@ -118,6 +119,9 @@ object GoveePackets {
         if (spec.scheme == "sp110e") {
             return byteArrayOf(0x00, 0x00, 0x00, if (on) 0xAA.toByte() else 0xAB.toByte())
         }
+        if (spec.scheme == "banlanx") {
+            return banlanxPacket(0x11, 0x04, if (on) 0x01 else 0x00)
+        }
         if (spec.scheme == "playbulb") {
             return if (on) {
                 byteArrayOf(0xFF.toByte(), 0x00, 0x00, 0x00)
@@ -127,6 +131,67 @@ object GoveePackets {
         }
         return power(on)
     }
+
+    fun banlanxPacket(cmd: Int, len: Int, vararg payload: Int): ByteArray {
+        val raw = ByteArray(3 + payload.size)
+        raw[0] = 0xA0.toByte()
+        raw[1] = (cmd and 0xFF).toByte()
+        raw[2] = (len and 0xFF).toByte()
+        for (i in payload.indices) {
+            raw[3 + i] = (payload[i] and 0xFF).toByte()
+        }
+        var crc = 0xFFFF
+        for (b in raw) {
+            crc = crc xor (b.toInt() and 0xFF)
+            for (bit in 0 until 8) {
+                crc = if ((crc and 1) != 0) (crc ushr 1) xor 0xA001 else (crc ushr 1)
+            }
+        }
+        return raw + byteArrayOf((crc and 0xFF).toByte(), ((crc ushr 8) and 0xFF).toByte())
+    }
+
+    fun supportsSpeed(spec: GoveeModelSpec): Boolean =
+        spec.scheme in setOf("mohuan", "lotus", "triones", "sp110e", "playbulb")
+
+    fun speedForSpec(
+        percent: Int,
+        spec: GoveeModelSpec,
+        lastMode: Int? = null,
+        lastRgb: Triple<Int, Int, Int> = Triple(255, 0, 0)
+    ): ByteArray? {
+        val p = percent.coerceIn(1, 100)
+        return when (spec.scheme) {
+            "lotus" -> lotusPacket(0x04, 0x02, p, 0xFF, 0xFF, 0xFF, 0x00)
+            "sp110e" -> byteArrayOf((p * 255 / 100).coerceIn(1, 255).toByte(), 0x00, 0x00, 0x03)
+            "mohuan" -> mohuanScene(lastMode ?: 0x05, (10 - (p * 9 / 100)).coerceIn(1, 10))
+            "triones" -> trionesScene(lastMode ?: 0x25, (31 - (p * 30 / 100)).coerceIn(1, 31))
+            "playbulb" -> byteArrayOf(
+                0x00,
+                lastRgb.first.toByte(),
+                lastRgb.second.toByte(),
+                lastRgb.third.toByte(),
+                0x03, 0x00,
+                (100 - p).coerceIn(1, 100).toByte(),
+                0x00
+            )
+            else -> null
+        }
+    }
+
+    fun tvCameraPickerMode(): ByteArray =
+        byteArrayOf(0x7E, 0x05, 0x31, 0x01, 0x07, 0xFF.toByte(), 0xFF.toByte(), 0x01, 0xEF.toByte())
+
+    fun tvCameraRequestSync(): ByteArray =
+        byteArrayOf(
+            0xAA.toByte(), 0xBB.toByte(), 0x01, 0x00, 0x00, 0x01, 0x00, 0x00,
+            0x01, 0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xCC.toByte(), 0xDD.toByte()
+        )
+
+    fun tvLedDirection(clockwise: Boolean): ByteArray =
+        byteArrayOf(
+            0x7E, 0x04, 0xC0.toByte(), if (clockwise) 0x00 else 0x01,
+            0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xEF.toByte()
+        )
 
     fun playbulbColor(r: Int, g: Int, b: Int): ByteArray =
         byteArrayOf(
@@ -220,6 +285,9 @@ object GoveePackets {
         lastRgb: Triple<Int, Int, Int> = Triple(255, 255, 255)
     ): ByteArray {
         val p = percent.coerceIn(1, 100)
+        if (spec.scheme == "banlanx") {
+            return banlanxPacket(0x13, 0x04, p)
+        }
         if (spec.scheme == "playbulb") {
             val scale = p / 100f
             return playbulbColor(
@@ -277,6 +345,9 @@ object GoveePackets {
         )
 
     fun colorForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): ByteArray {
+        if (spec.scheme == "banlanx") {
+            return banlanxPacket(0x15, 0x06, r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255))
+        }
         if (spec.scheme == "playbulb") {
             return playbulbColor(r, g, b)
         }
@@ -338,6 +409,13 @@ object GoveePackets {
 
     fun colorTempForSpec(kelvin: Int, spec: GoveeModelSpec): ByteArray {
         val k = kelvin.coerceIn(2000, 9000)
+        if (spec.scheme == "banlanx") {
+            val ratio = (k - 2000) / 7000f
+            val r = 255
+            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
+            return banlanxPacket(0x15, 0x06, r, g, b)
+        }
         if (spec.scheme == "playbulb") {
             val ratio = (k - 2000) / 7000f
             val r = 255

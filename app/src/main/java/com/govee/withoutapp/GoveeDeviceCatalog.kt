@@ -355,14 +355,17 @@ object GoveeDeviceCatalog {
 
     private val trionesPrefixes = listOf(
         "TRIONES", "LEDBLUE", "LEDBLE", "DREAM~", "QHM-", "LEDNET",
-        "HAPPYLIGHTING", "ZENGGE", "SURPLIFE", "MAGICHUE", "LED_DMX", "DMX-"
+        "HAPPYLIGHTING", "ZENGGE", "SURPLIFE", "MAGICHUE", "LED_DMX", "DMX-",
+        "IDL-", "ISP-", "IDEAL"
     )
 
     private val spSeriesPrefixes = listOf("SP110E", "SP105E", "SP107E", "SP108E")
+    private val banlanxPrefixes = listOf("SP611E", "SP601E", "SP630E", "SP511E", "SP621E", "BANLANX")
 
     fun extractSku(name: String): String? {
         val up = name.uppercase()
         if (up.contains("PLAYBULB")) return "PLAYBULB"
+        banlanxPrefixes.firstOrNull { up.contains(it) }?.let { return it }
         spSeriesPrefixes.firstOrNull { up.contains(it) }?.let { return it }
         if (trionesPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return up.split(":", "-", "~", "_").firstOrNull()?.take(14) ?: "Triones"
@@ -386,6 +389,9 @@ object GoveeDeviceCatalog {
         val up = name.uppercase()
         if (up.contains("PLAYBULB")) {
             return GoveeModelSpec("playbulb", 1, 100)
+        }
+        if (banlanxPrefixes.any { up.contains(it) }) {
+            return GoveeModelSpec("banlanx", 1, 100)
         }
         if (spSeriesPrefixes.any { up.contains(it) }) {
             return GoveeModelSpec("sp110e", 1, 255)

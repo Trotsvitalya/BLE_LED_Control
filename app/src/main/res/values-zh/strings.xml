@@ -12,6 +12,7 @@
     <string name="empty_hint">点击「扫描 BLE」查找您的 Govee、MohuanLED、LotusLamp、Triones、SP110E 或 Playbulb 灯带</string>
     <string name="status_ready">准备扫描</string>
     <string name="brightness_label">亮度</string>
+    <string name="speed_label">效果速度</string>
     <string name="temp_label">色温</string>
     <string name="bri_value_fmt">亮度: %d%%</string>
     <string name="temp_value_fmt">白光: %dK</string>

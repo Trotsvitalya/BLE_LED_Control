@@ -57,8 +57,10 @@ class GoveeBleManager(
                 "sxy-", "yd-bledw", "oy-rgbw", "el#", "jackyled",
                 "ks03", "bledom", "hilight", "duoco", "lotus",
                 "triones", "ledblue", "ledble", "dream~", "qhm-", "lednet", "happylighting",
-                "zengge", "surplife", "magichue", "led_dmx", "dmx-",
-                "sp110e", "sp105e", "sp107e", "sp108e", "playbulb"
+                "zengge", "surplife", "magichue", "led_dmx", "dmx-", "idl-", "isp-", "ideal",
+                "sp110e", "sp105e", "sp107e", "sp108e",
+                "sp611e", "sp601e", "sp630e", "sp511e", "sp621e", "banlanx",
+                "playbulb"
             ).any { low.contains(it) }
 
             if (!hasGoveeMfg && !hasGoveeUuid && !hasMohuanUuid && !hasLotusUuid && !nameMatch) return

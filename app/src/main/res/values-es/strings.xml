@@ -12,6 +12,7 @@
     <string name="empty_hint">Pulsa «Escanear BLE» para buscar tus tiras LED Govee, MohuanLED, LotusLamp, Triones, SP110E o Playbulb</string>
     <string name="status_ready">Listo para escanear</string>
     <string name="brightness_label">Brillo</string>
+    <string name="speed_label">Velocidad</string>
     <string name="temp_label">Temperatura</string>
     <string name="bri_value_fmt">Brillo: %d%%</string>
     <string name="temp_value_fmt">Blanco: %dK</string>

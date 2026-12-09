@@ -12,6 +12,7 @@
     <string name="empty_hint">Tap "Scan BLE" to find your Govee, MohuanLED, LotusLamp, Triones, SP110E or Playbulb lights</string>
     <string name="status_ready">Ready to scan</string>
     <string name="brightness_label">Brightness</string>
+    <string name="speed_label">Effect Speed</string>
     <string name="temp_label">Temperature</string>
     <string name="bri_value_fmt">Bri: %d%%</string>
     <string name="temp_value_fmt">White: %dK</string>

@@ -12,6 +12,7 @@
     <string name="empty_hint">Натисніть «Сканувати BLE», щоб знайти ваші стрічки Govee, MohuanLED, LotusLamp, Triones, SP110E або Playbulb</string>
     <string name="status_ready">Готовий до сканування</string>
     <string name="brightness_label">Яскравість</string>
+    <string name="speed_label">Швидкість ефекту</string>
     <string name="temp_label">Температура</string>
     <string name="bri_value_fmt">Яскр: %d%%</string>
     <string name="temp_value_fmt">Білий: %dK</string>

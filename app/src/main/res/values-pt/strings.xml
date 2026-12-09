@@ -12,6 +12,7 @@
     <string name="empty_hint">Toque em «Escanear BLE» para encontrar suas fitas Govee, MohuanLED, LotusLamp, Triones, SP110E ou Playbulb</string>
     <string name="status_ready">Pronto para escanear</string>
     <string name="brightness_label">Brilho</string>
+    <string name="speed_label">Velocidade</string>
     <string name="temp_label">Temperatura</string>
     <string name="bri_value_fmt">Brilho: %d%%</string>
     <string name="temp_value_fmt">Branco: %dK</string>

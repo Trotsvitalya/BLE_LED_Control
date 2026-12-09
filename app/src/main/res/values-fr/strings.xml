@@ -12,6 +12,7 @@
     <string name="empty_hint">Appuyez sur « Scanner BLE » pour trouver vos rubans Govee, MohuanLED, LotusLamp, Triones, SP110E ou Playbulb</string>
     <string name="status_ready">Prêt à scanner</string>
     <string name="brightness_label">Luminosité</string>
+    <string name="speed_label">Vitesse</string>
     <string name="temp_label">Température</string>
     <string name="bri_value_fmt">Lum: %d%%</string>
     <string name="temp_value_fmt">Blanc: %dK</string>
