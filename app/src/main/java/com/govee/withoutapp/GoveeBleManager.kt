@@ -50,7 +50,7 @@ class GoveeBleManager(
             val hasMohuanUuid = result.scanRecord?.serviceUuids?.contains(mohuanSvcUuid) == true
             val hasLotusUuid = result.scanRecord?.serviceUuids?.contains(lotusSvcUuid) == true
             val nameMatch = listOf(
-                "govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60",
+                "govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60", "h1a",
                 "bj_led", "mohuan",
                 "elk-", "elk~", "elk_", "melk", "elbu", "led light strip",
                 "shy-lampl", "byc-", "cs-fanled", "helk", "glx-", "mhrs-",
@@ -126,11 +126,7 @@ class GoveeBleManager(
         val label = if (attempt == 1) "" else context.getString(R.string.attempt_fmt, attempt)
         onLog(context.getString(R.string.connecting_fmt, job.device.name, label))
 
-        val remote = try {
-            adapter?.getRemoteDevice(job.device.address) ?: job.device.device
-        } catch (_: Exception) {
-            job.device.device
-        }
+        val remote = job.device.device
 
         var done = false
         var activeGatt: BluetoothGatt? = null
