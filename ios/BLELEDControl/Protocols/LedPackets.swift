@@ -497,7 +497,7 @@ enum LedPackets {
                     cmd: 0x05, 0x15, 0x01,
                     0xFF, 0xFF, 0xFF,
                     kHi, kLo,
-                    0x00, 0x00, 0x00,
+                    r, g, b,
                     fullMask & 0xFF,
                     (fullMask >> 8) & 0xFF,
                     (fullMask >> 16) & 0xFF

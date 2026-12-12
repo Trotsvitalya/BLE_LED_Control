@@ -8,9 +8,10 @@ struct LedDeviceItem: Identifiable, Equatable {
     let rssi: Int
     let sku: String?
     let spec: LedModelSpec
+    var advEncrypted: Bool = false
 
     static func == (lhs: LedDeviceItem, rhs: LedDeviceItem) -> Bool {
-        lhs.id == rhs.id && lhs.name == rhs.name && lhs.rssi == rhs.rssi
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.rssi == rhs.rssi && lhs.advEncrypted == rhs.advEncrypted
     }
 }
 
@@ -22,6 +23,8 @@ final class BleLedManager: NSObject, ObservableObject {
 
     private var central: CBCentralManager!
     private var foundMap: [UUID: LedDeviceItem] = [:]
+    private var cachedEncryptedMap: [UUID: Bool] = [:]
+    private var lastDisconnectAt: [UUID: TimeInterval] = [:]
     private var scanStopWork: DispatchWorkItem?
 
     private struct WriteJob {
@@ -34,10 +37,23 @@ final class BleLedManager: NSObject, ObservableObject {
     private var currentJob: WriteJob?
     private var currentAttempt = 1
     private var activePeripheral: CBPeripheral?
+    private var inspectedServices: [CBService] = []
     private var targetChar: CBCharacteristic?
     private var pktIndex = 0
     private var jobDone = false
     private var timeoutWork: DispatchWorkItem?
+
+    // Govee AES session state
+    private var isGoveeChannel = false
+    private var encrypted = false
+    private var bgcHandled = false
+    private var sessionKey: [UInt8]?
+    private var ackReceived = false
+    private var notifyChar: CBCharacteristic?
+    private var bgcChar: CBCharacteristic?
+    /// 0 = setup, 1 = waiting e7 01 reply, 2 = waiting e7 02 ack, 3 = sending app frames
+    private var phase = 0
+    private var handshakeFallback: DispatchWorkItem?
 
     private let goveeSvcUuid = CBUUID(string: LedPackets.GOVEE_SERVICE_UUID)
     private let mohuanSvcUuid = CBUUID(string: LedPackets.MOHUAN_SERVICE_UUID)
@@ -112,9 +128,20 @@ final class BleLedManager: NSObject, ObservableObject {
         guard !busy, !queue.isEmpty else { return }
         let job = queue.removeFirst()
         busy = true
+
+        let minGap: TimeInterval = 1.15
+        let now = Date().timeIntervalSince1970
+        let lastDisc = lastDisconnectAt[job.device.id] ?? 0
+        let elapsed = now - lastDisc
+        let gapDelay = (lastDisc > 0 && elapsed < minGap) ? (minGap - elapsed) : 0
+
         if isScanning {
             stopScan()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.18, gapDelay)) { [weak self] in
+                self?.connectAndSend(job: job, attempt: 1)
+            }
+        } else if gapDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + gapDelay) { [weak self] in
                 self?.connectAndSend(job: job, attempt: 1)
             }
         } else {
@@ -133,8 +160,19 @@ final class BleLedManager: NSObject, ObservableObject {
         currentJob = job
         currentAttempt = attempt
         pktIndex = 0
+        inspectedServices = []
         targetChar = nil
         jobDone = false
+        isGoveeChannel = false
+        encrypted = false
+        bgcHandled = false
+        sessionKey = nil
+        ackReceived = false
+        notifyChar = nil
+        bgcChar = nil
+        phase = 0
+        handshakeFallback?.cancel()
+        handshakeFallback = nil
 
         let label = attempt == 1 ? "" : String(format: NSLocalizedString("attempt_fmt", comment: ""), attempt)
         appendLog(String(format: NSLocalizedString("connecting_fmt", comment: ""), job.device.name, label))
@@ -147,10 +185,13 @@ final class BleLedManager: NSObject, ObservableObject {
         let tw = DispatchWorkItem { [weak self] in
             guard let self = self, !self.jobDone else { return }
             self.jobDone = true
+            self.handshakeFallback?.cancel()
+            self.handshakeFallback = nil
             self.central.cancelPeripheralConnection(p)
+            self.lastDisconnectAt[job.device.id] = Date().timeIntervalSince1970
             if attempt < 3 {
                 self.appendLog(String(format: NSLocalizedString("timeout_retry", comment: ""), job.device.name))
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
                     self.connectAndSend(job: job, attempt: attempt + 1)
                 }
             } else {
@@ -162,7 +203,7 @@ final class BleLedManager: NSObject, ObservableObject {
             }
         }
         timeoutWork = tw
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10.0, execute: tw)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0, execute: tw)
 
         central.connect(p, options: nil)
     }
@@ -172,12 +213,15 @@ final class BleLedManager: NSObject, ObservableObject {
         jobDone = true
         timeoutWork?.cancel()
         timeoutWork = nil
+        handshakeFallback?.cancel()
+        handshakeFallback = nil
         central.cancelPeripheralConnection(peripheral)
+        lastDisconnectAt[peripheral.identifier] = Date().timeIntervalSince1970
 
         if retryable, let job = currentJob, currentAttempt < 3 {
             appendLog(String(format: NSLocalizedString("retry_status_fmt", comment: ""), job.device.name, statusCode, currentAttempt + 1))
             let nextAttempt = currentAttempt + 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) { [weak self] in
                 self?.connectAndSend(job: job, attempt: nextAttempt)
             }
         } else {
@@ -189,27 +233,144 @@ final class BleLedManager: NSObject, ObservableObject {
     }
 
     private func sendNextPacket(peripheral: CBPeripheral) {
-        guard !jobDone, let job = currentJob, let ch = targetChar else {
+        guard !jobDone, phase == 3 else { return }
+        guard let job = currentJob, let ch = targetChar else {
             finishConnection(peripheral: peripheral)
             return
         }
         if pktIndex >= job.packets.count {
-            appendLog(String(format: NSLocalizedString("ok_packets", comment: ""), job.device.name, job.packets.count))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
-                self?.finishConnection(peripheral: peripheral)
+                guard let self = self, !self.jobDone else { return }
+                let tag: String
+                if self.sessionKey != nil && self.ackReceived {
+                    tag = " [AES✓]"
+                } else if self.sessionKey != nil {
+                    tag = " [AES]"
+                } else {
+                    tag = ""
+                }
+                self.appendLog(String(format: NSLocalizedString("ok_packets", comment: ""), job.device.name, job.packets.count) + tag)
+                self.finishConnection(peripheral: peripheral)
             }
             return
         }
 
-        let data = job.packets[pktIndex]
+        let plain = job.packets[pktIndex]
         pktIndex += 1
+        let data: Data
+        if isGoveeChannel, let key = sessionKey, plain.count == 20 {
+            data = GoveeCrypto.encrypt(plain, key: key)
+        } else {
+            data = plain
+        }
 
-        let writeType: CBCharacteristicWriteType = ch.properties.contains(.write) ? .withResponse : .withoutResponse
+        let writeType = writeTypeFor(ch)
         peripheral.writeValue(data, for: ch, type: writeType)
         if writeType == .withoutResponse {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
                 self?.sendNextPacket(peripheral: peripheral)
             }
+        }
+    }
+
+    private func writeTypeFor(_ ch: CBCharacteristic) -> CBCharacteristicWriteType {
+        if isGoveeChannel && ch.properties.contains(.writeWithoutResponse) {
+            return .withoutResponse
+        }
+        return ch.properties.contains(.write) ? .withResponse : .withoutResponse
+    }
+
+    private func writeRaw(peripheral: CBPeripheral, data: Data) {
+        guard let ch = targetChar else { return }
+        peripheral.writeValue(data, for: ch, type: writeTypeFor(ch))
+    }
+
+    fileprivate func enableNotify(peripheral: CBPeripheral) {
+        guard !jobDone else { return }
+        if let nc = notifyChar, nc.properties.contains(.notify) || nc.properties.contains(.indicate) {
+            peripheral.setNotifyValue(true, for: nc)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+                self?.afterNotifyReady(peripheral: peripheral)
+            }
+        }
+    }
+
+    fileprivate func afterNotifyReady(peripheral: CBPeripheral) {
+        guard !jobDone, phase == 0 else { return }
+        if isGoveeChannel && encrypted {
+            phase = 1
+            writeRaw(peripheral: peripheral, data: GoveeCrypto.handshakeStep1())
+            let fb = DispatchWorkItem { [weak self] in
+                guard let self = self, self.phase == 1, let job = self.currentJob else { return }
+                self.appendLog("\(job.device.name): no e7 handshake reply, sending plaintext")
+                self.encrypted = false
+                self.startSending(peripheral: peripheral)
+            }
+            handshakeFallback = fb
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0, execute: fb)
+        } else {
+            startSending(peripheral: peripheral)
+        }
+    }
+
+    fileprivate func startSending(peripheral: CBPeripheral) {
+        guard !jobDone, phase != 3 else { return }
+        handshakeFallback?.cancel()
+        handshakeFallback = nil
+        phase = 3
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.sendNextPacket(peripheral: peripheral)
+        }
+    }
+
+    fileprivate func handleBgc(peripheral: CBPeripheral, value: Data?, error: Error?) {
+        guard !jobDone, phase == 0, !bgcHandled else { return }
+        bgcHandled = true
+        if error == nil {
+            switch GoveeCrypto.bgcEncryptVersion(value) {
+            case 1:
+                encrypted = true
+                cachedEncryptedMap[peripheral.identifier] = true
+            case 2:
+                if let job = currentJob {
+                    appendLog("\(job.device.name): AES-GCM (v2) not supported, trying plaintext")
+                }
+                encrypted = false
+            default:
+                break
+            }
+        }
+        enableNotify(peripheral: peripheral)
+    }
+
+    fileprivate func handleNotify(peripheral: CBPeripheral, value: Data?) {
+        guard !jobDone, let value = value else { return }
+        switch phase {
+        case 1:
+            guard let key = GoveeCrypto.parseSessionKey(value) else { return }
+            sessionKey = key
+            handshakeFallback?.cancel()
+            phase = 2
+            writeRaw(peripheral: peripheral, data: GoveeCrypto.handshakeStep2())
+            let fb = DispatchWorkItem { [weak self] in
+                self?.startSending(peripheral: peripheral)
+            }
+            handshakeFallback = fb
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: fb)
+        case 2:
+            if GoveeCrypto.isStep2Ack(value) {
+                startSending(peripheral: peripheral)
+            }
+        case 3:
+            if let key = sessionKey, value.count >= 20 {
+                let plain = GoveeCrypto.decrypt(value, key: key)
+                if plain[0] == 0x33 {
+                    ackReceived = true
+                }
+            }
+        default:
+            break
         }
     }
 }
@@ -236,12 +397,19 @@ extension BleLedManager: CBCentralManagerDelegate {
         let low = advName.lowercased()
 
         let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
-        let hasGoveeMfg: Bool = {
-            guard let d = mfgData, d.count >= 2 else { return false }
-            let idLE = UInt16(d[0]) | (UInt16(d[1]) << 8)
-            let idBE = (UInt16(d[0]) << 8) | UInt16(d[1])
-            return idLE == 0x8843 || idBE == 0x8843
-        }()
+        var hasGoveeMfg = false
+        var advEncrypted = false
+        if let d = mfgData, d.count >= 2 {
+            let bytes = [UInt8](d)
+            let idLE = UInt16(bytes[0]) | (UInt16(bytes[1]) << 8)
+            if (idLE >> 8) == 0x88 {
+                hasGoveeMfg = true
+                advEncrypted = GoveeCrypto.isEncryptedManufacturerId(idLE)
+            }
+        }
+        if advEncrypted {
+            cachedEncryptedMap[peripheral.identifier] = true
+        }
 
         let svcUuids = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]) ?? []
         let hasKnownUuid = svcUuids.contains(goveeSvcUuid)
@@ -255,13 +423,17 @@ extension BleLedManager: CBCentralManagerDelegate {
         let displayName = advName.isEmpty ? "LED (\(String(peripheral.identifier.uuidString.prefix(8))))" : advName
         let sku = DeviceCatalog.extractSku(name: displayName)
         let spec = DeviceCatalog.specFor(name: displayName)
+        let isEnc = advEncrypted
+            || (foundMap[peripheral.identifier]?.advEncrypted ?? false)
+            || (cachedEncryptedMap[peripheral.identifier] ?? false)
         let item = LedDeviceItem(
             id: peripheral.identifier,
             peripheral: peripheral,
             name: displayName,
             rssi: RSSI.intValue,
             sku: sku,
-            spec: spec
+            spec: spec,
+            advEncrypted: isEnc
         )
         foundMap[peripheral.identifier] = item
         devices = foundMap.values.sorted { $0.rssi > $1.rssi }
@@ -301,18 +473,22 @@ extension BleLedManager: CBPeripheralDelegate {
             finishConnection(peripheral: peripheral)
             return
         }
-        for svc in services {
+        // Scope to Govee 1910 service when present so CoreBluetooth avoids OTA 1912 (duplicate 2b12) & restricted services
+        if let firstGovee = services.first(where: { $0.uuid == goveeSvcUuid }) {
+            inspectedServices = [firstGovee]
+        } else {
+            inspectedServices = services
+        }
+        for svc in inspectedServices {
             peripheral.discoverCharacteristics(nil, for: svc)
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard !jobDone, targetChar == nil, let job = currentJob else { return }
-        let services = peripheral.services ?? []
-        let allChars = services.flatMap { $0.characteristics ?? [] }
+        let servicesToScan = inspectedServices.isEmpty ? (peripheral.services ?? []) : inspectedServices
+        let allChars = servicesToScan.flatMap { $0.characteristics ?? [] }
 
-        // Wait until all discovered services have characteristics populated if possible,
-        // or match immediately as soon as the target characteristic is found.
         var ch: CBCharacteristic?
 
         if job.device.spec.scheme == "playbulb" {
@@ -331,7 +507,7 @@ extension BleLedManager: CBPeripheralDelegate {
         if ch == nil && job.device.spec.scheme == "mohuan" {
             let ee01 = CBUUID(string: LedPackets.MOHUAN_WRITE_UUID)
             ch = allChars.first { $0.uuid == ee01 }
-                ?? services.first(where: { $0.uuid == mohuanSvcUuid })?.characteristics?.first(where: {
+                ?? servicesToScan.first(where: { $0.uuid == mohuanSvcUuid })?.characteristics?.first(where: {
                     $0.properties.contains(.write) || $0.properties.contains(.writeWithoutResponse)
                 })
         }
@@ -347,9 +523,9 @@ extension BleLedManager: CBPeripheralDelegate {
         }
 
         guard let foundChar = ch else {
-            let allDiscovered = services.allSatisfy { $0.characteristics != nil }
+            let allDiscovered = servicesToScan.allSatisfy { $0.characteristics != nil }
             if allDiscovered {
-                let svcs = services.map { $0.uuid.uuidString }.joined(separator: ",")
+                let svcs = (peripheral.services ?? []).map { $0.uuid.uuidString }.joined(separator: ",")
                 appendLog("\(String(format: NSLocalizedString("char_not_found", comment: ""), job.device.name)) [\(svcs)]")
                 finishConnection(peripheral: peripheral)
             }
@@ -357,28 +533,42 @@ extension BleLedManager: CBPeripheralDelegate {
         }
 
         targetChar = foundChar
+        isGoveeChannel = foundChar.uuid == CBUUID(string: LedPackets.GOVEE_WRITE_UUID)
 
         let goveeNotify = CBUUID(string: LedPackets.GOVEE_NOTIFY_UUID)
         let lotusNotify = CBUUID(string: LedPackets.LOTUS_NOTIFY_UUID)
-        if let notifyChar = allChars.first(where: { $0.uuid == goveeNotify || $0.uuid == lotusNotify }),
-           notifyChar.properties.contains(.notify) {
-            peripheral.setNotifyValue(true, for: notifyChar)
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-                self?.sendNextPacket(peripheral: peripheral)
+        let scopedChars = foundChar.service?.characteristics ?? allChars
+        notifyChar = scopedChars.first(where: { $0.uuid == goveeNotify })
+            ?? allChars.first(where: { $0.uuid == lotusNotify })
+
+        if isGoveeChannel {
+            encrypted = job.device.advEncrypted || (cachedEncryptedMap[peripheral.identifier] ?? false)
+            let bgcUuid = CBUUID(string: GoveeCrypto.BGC_INFO_UUID)
+            if let bgc = scopedChars.first(where: { $0.uuid == bgcUuid }), bgc.properties.contains(.read) {
+                bgcChar = bgc
+                peripheral.readValue(for: bgc)
+                return
             }
         }
+        enableNotify(peripheral: peripheral)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard !jobDone else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) { [weak self] in
-            self?.sendNextPacket(peripheral: peripheral)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+            self?.afterNotifyReady(peripheral: peripheral)
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        // Consume incoming 2b10 / fff4 notifications cleanly
+        guard !jobDone else { return }
+        if let bgc = bgcChar, characteristic.uuid == bgc.uuid, phase == 0 {
+            handleBgc(peripheral: peripheral, value: characteristic.value, error: error)
+            return
+        }
+        if let nc = notifyChar, characteristic.uuid == nc.uuid {
+            handleNotify(peripheral: peripheral, value: characteristic.value)
+        }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -386,6 +576,7 @@ extension BleLedManager: CBPeripheralDelegate {
         if let err = error as NSError? {
             appendLog(String(format: NSLocalizedString("write_status_fmt", comment: ""), job.device.name, err.code))
         }
+        guard phase == 3 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
             self?.sendNextPacket(peripheral: peripheral)
         }

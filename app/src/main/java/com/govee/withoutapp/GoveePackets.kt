@@ -527,6 +527,10 @@ object GoveePackets {
             val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
             return mohuanColor(r, g, b)
         }
+        val ratio = (k - 2000) / 7000f
+        val r = 255
+        val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
+        val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
         val kHi = (k shr 8) and 0xFF
         val kLo = k and 0xFF
         val segs = if (spec.segments > 0) spec.segments else 10
@@ -536,16 +540,12 @@ object GoveePackets {
                 0x05, 0x15, 0x01,
                 0xFF, 0xFF, 0xFF,
                 kHi, kLo,
-                0x00, 0x00, 0x00,
+                r, g, b,
                 fullMask and 0xFF,
                 (fullMask shr 8) and 0xFF,
                 (fullMask shr 16) and 0xFF
             )
         } else {
-            val ratio = (k - 2000) / 7000f
-            val r = 255
-            val g = (140 + (115 * ratio)).toInt().coerceIn(0, 255)
-            val b = (40 + (215 * ratio)).toInt().coerceIn(0, 255)
             colorStandard(r, g, b)
         }
     }

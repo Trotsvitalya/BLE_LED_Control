@@ -1,4 +1,4 @@
-package com.govee.withoutapp
+﻿package com.govee.withoutapp
 
 import android.annotation.SuppressLint
 import android.bluetooth.*
@@ -7,7 +7,10 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
+import java.util.ArrayDeque
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
 data class GoveeDeviceItem(
@@ -16,7 +19,8 @@ data class GoveeDeviceItem(
     val rssi: Int,
     val device: BluetoothDevice,
     val sku: String?,
-    val spec: GoveeModelSpec
+    val spec: GoveeModelSpec,
+    val advEncrypted: Boolean = false
 )
 
 @SuppressLint("MissingPermission")
@@ -30,6 +34,8 @@ class GoveeBleManager(
     private val scanner: BluetoothLeScanner? get() = adapter?.bluetoothLeScanner
     private val mainHandler = Handler(Looper.getMainLooper())
     private val foundMap = LinkedHashMap<String, GoveeDeviceItem>()
+    private val lastDisconnectMs = ConcurrentHashMap<String, Long>()
+    private val cachedEncryptedMap = ConcurrentHashMap<String, Boolean>()
     private var scanning = false
 
     private data class WriteJob(val device: GoveeDeviceItem, val packets: List<ByteArray>)
@@ -45,7 +51,20 @@ class GoveeBleManager(
             val dev = result.device ?: return
             val name = result.scanRecord?.deviceName ?: dev.name ?: ""
             val low = name.lowercase()
-            val hasGoveeMfg = result.scanRecord?.getManufacturerSpecificData(0x8843) != null
+            var hasGoveeMfg = false
+            var advEncrypted = false
+            result.scanRecord?.manufacturerSpecificData?.let { arr ->
+                for (i in 0 until arr.size()) {
+                    val id = arr.keyAt(i)
+                    if ((id shr 8) == 0x88) {
+                        hasGoveeMfg = true
+                        if (GoveeCrypto.isEncryptedManufacturerId(id)) advEncrypted = true
+                    }
+                }
+            }
+            if (advEncrypted) {
+                cachedEncryptedMap[dev.address] = true
+            }
             val hasGoveeUuid = result.scanRecord?.serviceUuids?.contains(goveeSvcUuid) == true
             val hasMohuanUuid = result.scanRecord?.serviceUuids?.contains(mohuanSvcUuid) == true
             val hasLotusUuid = result.scanRecord?.serviceUuids?.contains(lotusSvcUuid) == true
@@ -67,13 +86,17 @@ class GoveeBleManager(
 
             val sku = GoveeDeviceCatalog.extractSku(name)
             val spec = GoveeDeviceCatalog.specFor(name)
+            val isEnc = advEncrypted
+                || (foundMap[dev.address]?.advEncrypted == true)
+                || (cachedEncryptedMap[dev.address] == true)
             val item = GoveeDeviceItem(
                 address = dev.address,
                 name = name.ifEmpty { "Govee (${dev.address})" },
                 rssi = result.rssi,
                 device = dev,
                 sku = sku,
-                spec = spec
+                spec = spec,
+                advEncrypted = isEnc
             )
             foundMap[dev.address] = item
             mainHandler.post {
@@ -114,9 +137,16 @@ class GoveeBleManager(
         if (busy) return
         val job = queue.poll() ?: return
         busy = true
+        val minGapMs = 1150L
+        val lastDisc = lastDisconnectMs[job.device.address] ?: 0L
+        val elapsed = SystemClock.elapsedRealtime() - lastDisc
+        val gapDelay = if (lastDisc > 0L && elapsed < minGapMs) (minGapMs - elapsed) else 0L
+
         if (scanning) {
             stopScan()
-            mainHandler.postDelayed({ connectAndSend(job, 1) }, 180)
+            mainHandler.postDelayed({ connectAndSend(job, 1) }, maxOf(180L, gapDelay))
+        } else if (gapDelay > 0L) {
+            mainHandler.postDelayed({ connectAndSend(job, 1) }, gapDelay)
         } else {
             connectAndSend(job, 1)
         }
@@ -135,9 +165,10 @@ class GoveeBleManager(
                 done = true
                 try { activeGatt?.disconnect() } catch (_: Exception) {}
                 try { activeGatt?.close() } catch (_: Exception) {}
+                lastDisconnectMs[job.device.address] = SystemClock.elapsedRealtime()
                 if (attempt < 3) {
                     onLog(context.getString(R.string.timeout_retry, job.device.name))
-                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 450)
+                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 1150)
                 } else {
                     onLog(context.getString(R.string.timeout_failed, job.device.name))
                     busy = false
@@ -145,24 +176,51 @@ class GoveeBleManager(
                 }
             }
         }
-        mainHandler.postDelayed(timeoutRunnable, 10000)
+        mainHandler.postDelayed(timeoutRunnable, 15000)
 
         val transport = if (attempt >= 3) BluetoothDevice.TRANSPORT_AUTO else BluetoothDevice.TRANSPORT_LE
         activeGatt = remote.connectGatt(context, false, object : BluetoothGattCallback() {
             private var pktIndex = 0
             private var targetChar: BluetoothGattCharacteristic? = null
+            private var notifyChar: BluetoothGattCharacteristic? = null
+            private var isGoveeChannel = false
+            private var encrypted = false
+            private var bgcHandled = false
+            private var sessionKey: ByteArray? = null
+            private var ackReceived = false
+            // 0 = setup, 1 = waiting e7 01 reply, 2 = waiting e7 02 ack, 3 = sending app frames
+            private var phase = 0
+
+            // Serialize GATT characteristic writes so e7 step2 never collides with step1 in-flight write
+            private var writeInFlight = false
+            private val rawWriteQueue = ArrayDeque<ByteArray>()
+
+            private val step2Fallback = Runnable { activeGatt?.let { startSending(it) } }
+            private val step1Fallback = Runnable {
+                activeGatt?.let {
+                    if (phase == 1) {
+                        onLog("${job.device.name}: no e7 handshake reply, sending plaintext")
+                        encrypted = false
+                        startSending(it)
+                    }
+                }
+            }
 
             private fun finishGatt(gatt: BluetoothGatt, retryStatus: Int? = null) {
                 if (done) return
                 done = true
                 mainHandler.removeCallbacks(timeoutRunnable)
+                mainHandler.removeCallbacks(step1Fallback)
+                mainHandler.removeCallbacks(step2Fallback)
+                rawWriteQueue.clear()
                 try { gatt.disconnect() } catch (_: Exception) {}
                 try { gatt.close() } catch (_: Exception) {}
+                lastDisconnectMs[job.device.address] = SystemClock.elapsedRealtime()
 
                 val retryable = retryStatus != null && retryStatus in setOf(8, 19, 22, 62, 133, 147)
                 if (retryable && attempt < 3) {
                     onLog(context.getString(R.string.retry_status_fmt, job.device.name, retryStatus, attempt + 1))
-                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 450)
+                    mainHandler.postDelayed({ connectAndSend(job, attempt + 1) }, 1150)
                 } else {
                     busy = false
                     mainHandler.postDelayed({ processNext() }, 250)
@@ -172,7 +230,7 @@ class GoveeBleManager(
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
                 if (done) return
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                    gatt.discoverServices()
+                    mainHandler.post { gatt.discoverServices() }
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
                     if (pktIndex == 0 && status != BluetoothGatt.GATT_SUCCESS) {
                         finishGatt(gatt, retryStatus = status)
@@ -190,7 +248,8 @@ class GoveeBleManager(
                     finishGatt(gatt, retryStatus = status)
                     return
                 }
-                val goveeSvc = gatt.getService(UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID))
+                val goveeSvcUuidObj = UUID.fromString(GoveePackets.GOVEE_SERVICE_UUID)
+                val goveeSvc = gatt.services.firstOrNull { it.uuid == goveeSvcUuidObj }
                 val lotusSvc = gatt.getService(UUID.fromString(GoveePackets.LOTUS_SERVICE_UUID))
                 var ch: BluetoothGattCharacteristic? = null
                 if (job.device.spec.scheme == "playbulb") {
@@ -229,19 +288,94 @@ class GoveeBleManager(
                     return
                 }
                 targetChar = ch
+                isGoveeChannel = ch.uuid == UUID.fromString(GoveePackets.GOVEE_WRITE_UUID)
 
-                // Subscribe to 2b10 (Govee) or fff4 (LotusLamp) notifications when available
-                val notifyChar = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_NOTIFY_UUID))
+                notifyChar = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_NOTIFY_UUID))
                     ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_NOTIFY_UUID))
-                val cccd = notifyChar?.getDescriptor(UUID.fromString(GoveePackets.CCCD_UUID))
-                if (notifyChar != null && cccd != null) {
-                    gatt.setCharacteristicNotification(notifyChar, true)
+
+                if (isGoveeChannel) {
+                    encrypted = job.device.advEncrypted || (cachedEncryptedMap[job.device.address] == true)
+                    val bgc = goveeSvc?.getCharacteristic(UUID.fromString(GoveeCrypto.BGC_INFO_UUID))
+                    if (bgc != null && gatt.readCharacteristic(bgc)) {
+                        return
+                    }
+                }
+                enableNotify(gatt)
+            }
+
+            private fun handleBgc(gatt: BluetoothGatt, value: ByteArray?, status: Int) {
+                if (done || phase != 0 || bgcHandled) return
+                bgcHandled = true
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    when (GoveeCrypto.bgcEncryptVersion(value)) {
+                        1 -> {
+                            encrypted = true
+                            cachedEncryptedMap[job.device.address] = true
+                        }
+                        2 -> {
+                            onLog("${job.device.name}: AES-GCM (v2) not supported, trying plaintext")
+                            encrypted = false
+                        }
+                        else -> {}
+                    }
+                }
+                mainHandler.postDelayed({ enableNotify(gatt) }, 60)
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onCharacteristicRead(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                status: Int
+            ) {
+                @Suppress("DEPRECATION")
+                val v = characteristic.value?.copyOf()
+                mainHandler.post { handleBgc(gatt, v, status) }
+            }
+
+            override fun onCharacteristicRead(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+                status: Int
+            ) {
+                val v = value.copyOf()
+                mainHandler.post { handleBgc(gatt, v, status) }
+            }
+
+            private fun enableNotify(gatt: BluetoothGatt) {
+                if (done) return
+                val nc = notifyChar
+                val cccd = nc?.getDescriptor(UUID.fromString(GoveePackets.CCCD_UUID))
+                if (nc != null && cccd != null) {
+                    gatt.setCharacteristicNotification(nc, true)
+                    @Suppress("DEPRECATION")
                     cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    @Suppress("DEPRECATION")
                     if (gatt.writeDescriptor(cccd)) {
                         return
                     }
                 }
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
+                mainHandler.postDelayed({ afterNotifyReady(gatt) }, 120)
+            }
+
+            private fun afterNotifyReady(gatt: BluetoothGatt) {
+                if (done || phase != 0) return
+                if (isGoveeChannel && encrypted) {
+                    phase = 1
+                    enqueueRawWrite(gatt, GoveeCrypto.handshakeStep1())
+                    mainHandler.postDelayed(step1Fallback, 4000)
+                } else {
+                    startSending(gatt)
+                }
+            }
+
+            private fun startSending(gatt: BluetoothGatt) {
+                if (done || phase == 3) return
+                mainHandler.removeCallbacks(step1Fallback)
+                mainHandler.removeCallbacks(step2Fallback)
+                phase = 3
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 150)
             }
 
             override fun onDescriptorWrite(
@@ -250,36 +384,109 @@ class GoveeBleManager(
                 status: Int
             ) {
                 if (done) return
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 200)
+                mainHandler.postDelayed({ afterNotifyReady(gatt) }, 180)
             }
 
+            private fun handleNotify(gatt: BluetoothGatt, value: ByteArray?) {
+                if (done || value == null) return
+                when (phase) {
+                    1 -> {
+                        val key = GoveeCrypto.parseSessionKey(value) ?: return
+                        sessionKey = key
+                        mainHandler.removeCallbacks(step1Fallback)
+                        phase = 2
+                        enqueueRawWrite(gatt, GoveeCrypto.handshakeStep2())
+                        mainHandler.postDelayed(step2Fallback, 1000)
+                    }
+                    2 -> {
+                        if (GoveeCrypto.isStep2Ack(value)) {
+                            startSending(gatt)
+                        }
+                    }
+                    3 -> {
+                        val key = sessionKey
+                        if (key != null && value.size >= 20) {
+                            val plain = GoveeCrypto.decrypt(value, key)
+                            if ((plain[0].toInt() and 0xFF) == 0x33) {
+                                ackReceived = true
+                            }
+                        }
+                    }
+                    else -> {}
+                }
+            }
+
+            @Deprecated("Deprecated in Java")
             override fun onCharacteristicChanged(
                 gatt: BluetoothGatt,
                 characteristic: BluetoothGattCharacteristic
             ) {
-                // Consume incoming 2b10/fff4 notifications cleanly
+                @Suppress("DEPRECATION")
+                val v = characteristic.value?.copyOf()
+                mainHandler.post { handleNotify(gatt, v) }
             }
 
-            private fun sendNextPacket(gatt: BluetoothGatt) {
-                if (done) return
+            override fun onCharacteristicChanged(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray
+            ) {
+                val v = value.copyOf()
+                mainHandler.post { handleNotify(gatt, v) }
+            }
+
+            private fun enqueueRawWrite(gatt: BluetoothGatt, data: ByteArray) {
+                rawWriteQueue.addLast(data)
+                drainRawWrite(gatt)
+            }
+
+            private fun drainRawWrite(gatt: BluetoothGatt) {
+                if (done || writeInFlight) return
+                val next = rawWriteQueue.pollFirst() ?: return
                 val ch = targetChar ?: return finishGatt(gatt)
-                if (pktIndex >= job.packets.size) {
-                    onLog(context.getString(R.string.ok_packets, job.device.name, job.packets.size))
-                    mainHandler.postDelayed({ finishGatt(gatt) }, 550)
-                    return
-                }
-                val data = job.packets[pktIndex++]
-                ch.writeType = if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
+                // Govee 2b11 expects Write Without Response (matching govee_ble_local response=False)
+                ch.writeType = if (isGoveeChannel && (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                } else if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
                     BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 } else {
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 }
-                ch.value = data
+                @Suppress("DEPRECATION")
+                ch.value = next
+                @Suppress("DEPRECATION")
                 val ok = gatt.writeCharacteristic(ch)
-                if (!ok) {
+                if (ok) {
+                    writeInFlight = true
+                } else {
                     onLog(context.getString(R.string.write_err_pkt, job.device.name, pktIndex))
                     finishGatt(gatt)
                 }
+            }
+
+            private fun sendNextPacket(gatt: BluetoothGatt) {
+                if (done || phase != 3) return
+                if (targetChar == null) return finishGatt(gatt)
+                if (pktIndex >= job.packets.size) {
+                    mainHandler.postDelayed({
+                        val tag = when {
+                            sessionKey != null && ackReceived -> " [AES✓]"
+                            sessionKey != null -> " [AES]"
+                            else -> ""
+                        }
+                        onLog(context.getString(R.string.ok_packets, job.device.name, job.packets.size) + tag)
+                        finishGatt(gatt)
+                    }, 550)
+                    return
+                }
+                val plain = job.packets[pktIndex++]
+                val key = sessionKey
+                val data = if (isGoveeChannel && key != null && plain.size == 20) {
+                    GoveeCrypto.encrypt(plain, key)
+                } else {
+                    plain
+                }
+                enqueueRawWrite(gatt, data)
             }
 
             override fun onCharacteristicWrite(
@@ -287,11 +494,18 @@ class GoveeBleManager(
                 characteristic: BluetoothGattCharacteristic,
                 status: Int
             ) {
-                if (done) return
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    onLog(context.getString(R.string.write_status_fmt, job.device.name, status))
+                mainHandler.post {
+                    if (done) return@post
+                    writeInFlight = false
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        onLog(context.getString(R.string.write_status_fmt, job.device.name, status))
+                    }
+                    if (rawWriteQueue.isNotEmpty()) {
+                        mainHandler.postDelayed({ drainRawWrite(gatt) }, 60)
+                    } else if (phase == 3) {
+                        mainHandler.postDelayed({ sendNextPacket(gatt) }, 220)
+                    }
                 }
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 220)
             }
         }, transport)
     }
