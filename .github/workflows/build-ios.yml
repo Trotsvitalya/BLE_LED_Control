@@ -41,11 +41,15 @@ jobs:
               exit 1
             }
 
-      - name: Package unsigned IPA
+      - name: Verify compiled AppIcon and Package unsigned IPA
         working-directory: ios
         run: |
+          APP_DIR="build/Build/Products/Release-iphoneos/BLELEDControl.app"
+          ls -la "$APP_DIR"
+          test -f "$APP_DIR/Assets.car"
+          plutil -p "$APP_DIR/Info.plist" | grep -E "CFBundleIcons|AppIcon"
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/BLELEDControl.app Payload/
+          cp -R "$APP_DIR" Payload/
           zip -qry BLE-LED-Control-iOS15-unsigned.ipa Payload
 
       - name: Upload IPA artifact
