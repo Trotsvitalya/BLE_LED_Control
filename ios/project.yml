@@ -1,0 +1,47 @@
+name: BLELEDControl
+options:
+  bundleIdPrefix: com.govee.withoutapp
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.4"
+  developmentLanguage: en
+  usesTabs: false
+  indentWidth: 4
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+targets:
+  BLELEDControl:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: BLELEDControl
+        excludes:
+          - "**/*.md"
+    resources:
+      - path: BLELEDControl/Resources
+    info:
+      path: BLELEDControl/Info.plist
+      properties:
+        CFBundleDisplayName: BLE LED Control
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UIUserInterfaceStyle: Dark
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSBluetoothAlwaysUsageDescription: BLE LED Control uses Bluetooth to discover and control nearby LED strips and bulbs without cloud access.
+        NSBluetoothPeripheralUsageDescription: BLE LED Control uses Bluetooth to discover and control nearby LED strips and bulbs without cloud access.
