@@ -250,7 +250,14 @@ class GoveeBleManager(
                 status: Int
             ) {
                 if (done) return
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 200)
+            }
+
+            override fun onCharacteristicChanged(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic
+            ) {
+                // Consume incoming 2b10/fff4 notifications cleanly
             }
 
             private fun sendNextPacket(gatt: BluetoothGatt) {
@@ -258,14 +265,14 @@ class GoveeBleManager(
                 val ch = targetChar ?: return finishGatt(gatt)
                 if (pktIndex >= job.packets.size) {
                     onLog(context.getString(R.string.ok_packets, job.device.name, job.packets.size))
-                    mainHandler.postDelayed({ finishGatt(gatt) }, 350)
+                    mainHandler.postDelayed({ finishGatt(gatt) }, 550)
                     return
                 }
                 val data = job.packets[pktIndex++]
-                ch.writeType = if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
-                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-                } else {
+                ch.writeType = if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
                     BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                } else {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 }
                 ch.value = data
                 val ok = gatt.writeCharacteristic(ch)
@@ -284,7 +291,7 @@ class GoveeBleManager(
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     onLog(context.getString(R.string.write_status_fmt, job.device.name, status))
                 }
-                mainHandler.postDelayed({ sendNextPacket(gatt) }, 120)
+                mainHandler.postDelayed({ sendNextPacket(gatt) }, 220)
             }
         }, transport)
     }
