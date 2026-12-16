@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#16181D"
+    app:cardBackgroundColor="@color/surface_card"
     app:cardCornerRadius="22dp"
     app:cardElevation="0dp"
-    app:strokeColor="#242830"
+    app:strokeColor="@color/stroke_subtle"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -34,7 +34,7 @@
                     android:id="@+id/imgIcon"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Device icon"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_led_strip" />
             </FrameLayout>
 
@@ -50,7 +50,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#8E95A2"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -74,10 +74,30 @@
                 android:paddingTop="5dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="5dp"
-                android:textColor="#B7F300"
+                android:textColor="@color/accent_lime"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/chkSelected"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/select_owned_device"
+            android:textColor="@color/text_primary" />
+        <TextView
+            android:id="@+id/txtCommandState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/state_unknown"
+            android:textColor="@color/accent_lime" />
+        <TextView
+            android:id="@+id/txtObservation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/state_unknown"
+            android:textColor="@color/text_secondary" />
 
         <!-- Action Buttons Row (all single-line, uniform 40dp height) -->
         <LinearLayout
@@ -104,10 +124,10 @@
                 android:singleLine="true"
                 android:text="@string/btn_on"
                 android:textAllCaps="false"
-                android:textColor="#0B0D10"
+                android:textColor="@color/ic_launcher_bg"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#B7F300"
+                app:backgroundTint="@color/accent_lime"
                 app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -128,7 +148,7 @@
                 android:singleLine="true"
                 android:text="@string/btn_off"
                 android:textAllCaps="false"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#22262E"
@@ -152,7 +172,7 @@
                 android:singleLine="true"
                 android:text="@string/btn_scenes"
                 android:textAllCaps="false"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#22262E"
@@ -175,10 +195,10 @@
                 android:singleLine="true"
                 android:text="@string/btn_color"
                 android:textAllCaps="false"
-                android:textColor="#B7F300"
+                android:textColor="@color/accent_lime"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#202715"
+                app:backgroundTint="@color/accent_lime_dim"
                 app:cornerRadius="12dp"
                 app:strokeColor="#3A491C"
                 app:strokeWidth="1dp" />
@@ -288,7 +308,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/brightness_label"
-                android:textColor="#8E95A2"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -298,8 +318,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="end"
-                android:text="100%"
-                android:textColor="#B7F300"
+                android:textColor="@color/accent_lime"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -314,92 +333,6 @@
             android:progressDrawable="@drawable/bg_seekbar_brightness"
             android:splitTrack="false"
             android:thumb="@drawable/bg_thumb" />
-
-        <!-- Color Temp Slider -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/temp_label"
-                android:textColor="#8E95A2"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txtTempVal"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="4000K"
-                android:textColor="#F8FAFC"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <SeekBar
-            android:id="@+id/seekTemp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:max="70"
-            android:progress="20"
-            android:progressDrawable="@drawable/bg_seekbar_temp"
-            android:splitTrack="false"
-            android:thumb="@drawable/bg_thumb" />
-
-        <!-- Speed Slider (shown for controllers supporting speed) -->
-        <LinearLayout
-            android:id="@+id/layoutSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/speed_label"
-                    android:textColor="#8E95A2"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/txtSpeedVal"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="end"
-                    android:text="50%"
-                    android:textColor="#B7F300"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <SeekBar
-                android:id="@+id/seekSpeed"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:max="99"
-                android:progress="49"
-                android:progressDrawable="@drawable/bg_seekbar_brightness"
-                android:splitTrack="false"
-                android:thumb="@drawable/bg_thumb" />
-        </LinearLayout>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

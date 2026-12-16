@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,6 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.DiffUtil
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -34,8 +37,109 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtEmpty: TextView
     private var devices: List<GoveeDeviceItem> = emptyList()
     private val lastRgbMap = HashMap<String, Triple<Int, Int, Int>>()
-    private val lastModeMap = HashMap<String, Int>()
+    private data class DeviceRow(val device: GoveeDeviceItem, val selected: Boolean, val command: UiCommand?, val observation: GoveeObservation?, val favorite: Boolean)
+    private fun renderRows() {
+        if (!::ble.isInitialized) return
+        adapter.submitList(devices.map { DeviceRow(it, ble.isAuthorized(it.address), commandStates[it.address], observations[it.address], it.address in profiles.favorites) })
+    }
+    private data class UiCommand(val id: Long, val status: CommandStatus)
+    private val commandStates = HashMap<String, UiCommand>()
+    private val requestedBrightness = HashMap<String, Int>()
+    private val observations = HashMap<String, GoveeObservation>()
     private lateinit var adapter: DeviceAdapter
+    private val fileResultHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val fileExecutor = java.util.concurrent.ThreadPoolExecutor(
+        1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+        java.util.concurrent.ArrayBlockingQueue<Runnable>(1),
+        { task -> Thread(task, "local-files").apply { isDaemon = true } }
+    )
+    private fun <T> localFileTask(errorMessage: Int, action: () -> T, accept: (T) -> Unit = {}) {
+        fun report() = fileResultHandler.post { if (!isDestroyed) appendLog(getString(errorMessage)) }
+        try {
+            fileExecutor.execute {
+                try {
+                    val result = action()
+                    fileResultHandler.post { if (!isDestroyed) accept(result) }
+                } catch (_: java.io.IOException) { report() }
+                  catch (_: SecurityException) { report() }
+                  catch (_: IllegalArgumentException) { report() }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { report() }
+    }
+    private var profiles = LocalProfiles()
+    private var activeGroup: Set<String>? = null
+
+    private fun selectedDevices() = devices.filter { ble.isAuthorized(it.address) && (activeGroup == null || it.address in activeGroup!!) }
+    private fun updateBulkControls() {
+        val selected = selectedDevices()
+        findViewById<Button>(R.id.btnAllOn).isEnabled = selected.any { Capability.POWER in it.support.capabilities }
+        findViewById<Button>(R.id.btnAllOff).isEnabled = selected.any { Capability.POWER in it.support.capabilities }
+        findViewById<Button>(R.id.btnAllRed).isEnabled = selected.any { Capability.RGB in it.support.capabilities }
+    }
+    private fun saveProfiles(config: LocalProfiles) {
+        val encoded = try { config.encode().toString(Charsets.UTF_8) }
+        catch (_: IllegalArgumentException) { appendLog(getString(R.string.configuration_invalid)); return }
+        getSharedPreferences("local_profiles", MODE_PRIVATE).edit().putString("configuration", encoded).apply()
+        profiles = config
+        renderRows()
+    }
+    private fun askName(action: (String) -> Unit) {
+        val input = android.widget.EditText(this).apply {
+            isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(40))
+        }
+        AlertDialog.Builder(this).setTitle(R.string.profile_name).setView(input)
+            .setPositiveButton(R.string.apply) { _, _ ->
+                try { action(input.text.toString().trim()) }
+                catch (_: IllegalArgumentException) { appendLog(getString(R.string.configuration_invalid)) }
+            }.setNegativeButton(R.string.cancel, null).show()
+    }
+    private fun showProfiles() {
+        val labels = arrayOf(getString(R.string.apply_preset), getString(R.string.save_group),
+            getString(R.string.choose_group), getString(R.string.all_selected),
+            getString(R.string.backup_export), getString(R.string.backup_import))
+        appendLog(getString(R.string.profiles_hint))
+        AlertDialog.Builder(this).setTitle(R.string.local_profiles).setItems(labels) { _, which ->
+            when (which) {
+                0 -> AlertDialog.Builder(this).setTitle(R.string.apply_preset)
+                    .setItems(profiles.presets.map { it.name }.toTypedArray()) { _, index ->
+                        val preset = profiles.presets[index]
+                        selectedDevices().filter { Capability.RGB in it.support.capabilities }.forEach { sendColor(it, preset.r, preset.g, preset.b) }
+                    }.show()
+                1 -> askName { name -> saveProfiles(profiles.copy(groups = profiles.groups + (name to selectedDevices().map { it.address }.toSet()))) }
+                2 -> AlertDialog.Builder(this).setTitle(R.string.choose_group)
+                    .setItems(profiles.groups.keys.toTypedArray()) { _, index ->
+                        val name = profiles.groups.keys.elementAt(index)
+                        activeGroup = profiles.groups.getValue(name)
+                        updateBulkControls()
+                        appendLog(getString(R.string.active_group, name))
+                    }.show()
+                3 -> { activeGroup = null; updateBulkControls(); appendLog(getString(R.string.all_selected)) }
+                4 -> exportProfiles.launch("ble-led-configuration.properties")
+                5 -> importProfiles.launch(arrayOf("text/plain", "application/octet-stream"))
+            }
+        }.show()
+    }
+    private val exportProfiles = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            val snapshot = profiles
+            localFileTask(R.string.export_failed, action = {
+                val stream = contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+                stream.use { it.write(snapshot.encode()) }
+            })
+        }
+    }
+    private val importProfiles = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) localFileTask(R.string.configuration_invalid, action = {
+            val stream = contentResolver.openInputStream(uri) ?: throw java.io.IOException()
+            stream.use { LocalProfiles.decode(LocalProfiles.readBounded(it)) }
+        }, accept = { parsed ->
+            saveProfiles(parsed)
+            activeGroup = null
+            updateBulkControls()
+            // Importing never selects a device, sends a command or restores a permission grant.
+        })
+    }
 
     private val languageOptions = listOf(
         "" to "AUTO",
@@ -49,10 +153,36 @@ class MainActivity : AppCompatActivity() {
         "zh" to "中文"
     )
 
+    private val exportDiagnostics = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            try {
+                val data = org.json.JSONObject().apply {
+                    put("schemaVersion", 1)
+                    put("negotiatedMtu", org.json.JSONObject.NULL)
+                    put("defaultMtu", 23)
+                    put("firmware", org.json.JSONObject.NULL)
+                    put("counters", org.json.JSONObject(ble.diagnostics.counters()))
+                    put("events", org.json.JSONArray().apply {
+                        ble.diagnostics.snapshot().forEach { event -> put(org.json.JSONObject().apply {
+                            put("timeMs", event.timestampMs); put("device", event.device)
+                            put("kind", event.kind); put("detail", event.detail)
+                        }) }
+                    })
+                }
+                val snapshot = data.toString(2)
+                localFileTask(R.string.export_failed, action = {
+                    val stream = contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+                    stream.bufferedWriter(Charsets.UTF_8).use { it.write(snapshot) }
+                })
+            } catch (_: java.io.IOException) { appendLog(getString(R.string.export_failed)) }
+              catch (_: SecurityException) { appendLog(getString(R.string.export_failed)) }
+        }
+    }
+
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
-        if (granted.values.all { it }) {
+        if (granted.isNotEmpty() && granted.values.all { it }) {
             ble.startScan()
         } else {
             appendLog(getString(R.string.perm_required))
@@ -65,6 +195,13 @@ class MainActivity : AppCompatActivity() {
 
         txtLog = findViewById(R.id.txtLog)
         txtLog.movementMethod = ScrollingMovementMethod()
+        txtLog.setOnLongClickListener {
+            AlertDialog.Builder(this).setTitle(R.string.diagnostics_title)
+                .setMessage(getString(R.string.diagnostics_hint))
+                .setPositiveButton(R.string.export_diagnostics) { _, _ -> exportDiagnostics.launch("ble-diagnostics.json") }
+                .setNegativeButton(R.string.cancel, null).show()
+            true
+        }
         txtEmpty = findViewById(R.id.txtEmpty)
 
         val recycler = findViewById<RecyclerView>(R.id.recyclerDevices)
@@ -72,13 +209,32 @@ class MainActivity : AppCompatActivity() {
         adapter = DeviceAdapter()
         recycler.adapter = adapter
 
+        try {
+            getSharedPreferences("local_profiles", MODE_PRIVATE).getString("configuration", null)?.let {
+                profiles = LocalProfiles.decode(it.toByteArray(Charsets.UTF_8))
+            }
+        } catch (_: IllegalArgumentException) { appendLog(getString(R.string.configuration_invalid)) }
+          catch (_: java.io.IOException) { appendLog(getString(R.string.configuration_invalid)) }
+
         ble = GoveeBleManager(
             context = this,
             onLog = { msg -> runOnUiThread { appendLog(msg) } },
             onDevicesUpdated = { list ->
-                devices = list
+                devices = list.sortedWith(compareByDescending<GoveeDeviceItem> { it.address in profiles.favorites }.thenByDescending { it.rssi })
+                updateBulkControls()
                 txtEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                adapter.notifyDataSetChanged()
+                renderRows()
+            },
+            onCommandStatus = { address, id, state ->
+                if (id >= (commandStates[address]?.id ?: 0L)) {
+                    commandStates[address] = UiCommand(id, state)
+                    renderRows()
+                }
+            },
+            onObservation = { address, partial ->
+                val old = observations[address]
+                observations[address] = (old ?: GoveeObservation()).merge(partial)
+                renderRows()
             }
         )
 
@@ -86,28 +242,40 @@ class MainActivity : AppCompatActivity() {
             text = currentLanguageBadge()
             setOnClickListener { showLanguageDialog() }
         }
+        findViewById<Button>(R.id.btnProfiles).setOnClickListener { showProfiles() }
         findViewById<Button>(R.id.btnScan).setOnClickListener { ensurePermsAndScan() }
         findViewById<Button>(R.id.btnAllOn).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
+            selectedDevices().forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
         }
         findViewById<Button>(R.id.btnAllOff).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
+            selectedDevices().forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
         }
         findViewById<Button>(R.id.btnAllRed).setOnClickListener {
-            devices.forEach { d -> sendColor(d, 255, 0, 0) }
-        }
-        findViewById<Button>(R.id.btnAllRainbow).setOnClickListener {
-            devices.forEach { d -> sendRainbowOrScene(d) }
+            selectedDevices().forEach { d -> sendColor(d, 255, 0, 0) }
         }
 
+        updateBulkControls()
         ensurePermsAndScan()
+    }
+
+    override fun onStop() {
+        if (::ble.isInitialized) ble.pause()
+        commandStates.clear()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        fileExecutor.shutdownNow()
+        fileResultHandler.removeCallbacksAndMessages(null)
+        if (::ble.isInitialized) ble.close()
+        super.onDestroy()
     }
 
     private fun ensurePermsAndScan() {
         val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         } else {
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         }
         val missing = needed.filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
@@ -166,265 +334,15 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, maskOverride: Int? = null) {
+    private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int) {
         lastRgbMap[d.address] = Triple(r, g, b)
         val pkts = ArrayList<ByteArray>()
         pkts.add(GoveePackets.power(true, d.spec))
-        pkts.addAll(GoveePackets.colorFramesForSpec(r, g, b, d.spec, maskOverride))
-        ble.enqueuePackets(d, pkts)
+        pkts.addAll(GoveePackets.colorFramesForSpec(r, g, b, d.spec))
+        ble.enqueuePackets(d, pkts, "color")
     }
 
-    private fun sendRainbowOrScene(d: GoveeDeviceItem) {
-        val pkts = ArrayList<ByteArray>()
-        pkts.add(GoveePackets.power(true, d.spec))
-        pkts.addAll(GoveePackets.rainbowForSpec(d.spec))
-        ble.enqueuePackets(d, pkts)
-    }
-
-    private fun showScenesDialog(d: GoveeDeviceItem) {
-        if (d.spec.scheme == "sp110e") {
-            val names = GoveePackets.SP110E_SCENES.map { it.first }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — SP110E")
-                .setItems(names) { _, which ->
-                    val modeId = GoveePackets.SP110E_SCENES[which].second
-                    lastModeMap[d.address] = modeId
-                    ble.enqueuePackets(
-                        d,
-                        listOf(
-                            GoveePackets.power(true, d.spec),
-                            GoveePackets.sp110eScene(modeId)
-                        )
-                    )
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme == "triones") {
-            val names = GoveePackets.TRIONES_SCENES.map { it.first }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — Triones / LEDBlue")
-                .setItems(names) { _, which ->
-                    val modeId = GoveePackets.TRIONES_SCENES[which].second
-                    lastModeMap[d.address] = modeId
-                    ble.enqueuePackets(
-                        d,
-                        listOf(
-                            GoveePackets.power(true, d.spec),
-                            GoveePackets.trionesScene(modeId, 0x08)
-                        )
-                    )
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme in setOf("banlanx", "banlanx601", "banlanx60x", "banlanx630")) {
-            val names = GoveePackets.BANLANX_SCENES.map { it.first }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — BanlanX")
-                .setItems(names) { _, which ->
-                    val fxId = GoveePackets.BANLANX_SCENES[which].second
-                    lastModeMap[d.address] = fxId
-                    ble.enqueuePackets(
-                        d,
-                        listOf(
-                            GoveePackets.power(true, d.spec),
-                            GoveePackets.banlanxScene(fxId, d.spec)
-                        )
-                    )
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme == "playbulb") {
-            val names = GoveePackets.PLAYBULB_SCENES.map { it.first }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — Playbulb")
-                .setItems(names) { _, which ->
-                    val fxId = GoveePackets.PLAYBULB_SCENES[which].second
-                    lastModeMap[d.address] = fxId
-                    val (lr, lg, lb) = lastRgbMap[d.address] ?: Triple(255, 0, 0)
-                    ble.enqueuePackets(
-                        d,
-                        listOf(GoveePackets.playbulbEffect(lr, lg, lb, fxId, 0x0A))
-                    )
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme == "melk") {
-            val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
-            val modesCount = GoveePackets.MELK_MODES.size
-            val scenesCount = GoveePackets.MELK_SCENES.size
-            val allLabels = ArrayList<String>(modesCount + scenesCount + 4)
-            allLabels.addAll(GoveePackets.MELK_MODES.map { it.first })
-            allLabels.addAll(GoveePackets.MELK_SCENES.map { it.first })
-            if (isTvCamera) {
-                allLabels.addAll(listOf(
-                    "TV Camera Ambilight (Picker)",
-                    "TV Camera Sync Request",
-                    "TV LED Direction: CW",
-                    "TV LED Direction: CCW"
-                ))
-            }
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — Symphony (MELK)")
-                .setItems(allLabels.toTypedArray()) { _, which ->
-                    when {
-                        which < modesCount -> {
-                            val modeId = GoveePackets.MELK_MODES[which].second
-                            lastModeMap[d.address] = modeId
-                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.melkMode(modeId)))
-                        }
-                        which < modesCount + scenesCount -> {
-                            val sceneId = GoveePackets.MELK_SCENES[which - modesCount].second
-                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.melkScene(sceneId)))
-                        }
-                        else -> {
-                            val extraIdx = which - modesCount - scenesCount
-                            val pkt = when (extraIdx) {
-                                0 -> GoveePackets.tvCameraPickerMode()
-                                1 -> GoveePackets.tvCameraRequestSync()
-                                2 -> GoveePackets.tvLedDirection(true)
-                                else -> GoveePackets.tvLedDirection(false)
-                            }
-                            ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
-                        }
-                    }
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme in setOf("lotus", "lotus_wct")) {
-            val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
-            val baseScenes = GoveePackets.LOTUS_SCENES
-            val names = if (isTvCamera) {
-                (baseScenes.map { it.first } + listOf(
-                    "TV Camera Ambilight (Picker)",
-                    "TV Camera Sync Request",
-                    "TV LED Direction: CW",
-                    "TV LED Direction: CCW"
-                )).toTypedArray()
-            } else {
-                baseScenes.map { it.first }.toTypedArray()
-            }
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — LotusLamp X")
-                .setItems(names) { _, which ->
-                    if (which < baseScenes.size) {
-                        val modeId = baseScenes[which].second
-                        lastModeMap[d.address] = modeId
-                        ble.enqueuePackets(
-                            d,
-                            listOf(
-                                GoveePackets.power(true, d.spec),
-                                GoveePackets.lotusScene(modeId)
-                            )
-                        )
-                    } else {
-                        val extraIdx = which - baseScenes.size
-                        val pkt = when (extraIdx) {
-                            0 -> GoveePackets.tvCameraPickerMode()
-                            1 -> GoveePackets.tvCameraRequestSync()
-                            2 -> GoveePackets.tvLedDirection(true)
-                            else -> GoveePackets.tvLedDirection(false)
-                        }
-                        ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
-                    }
-                }
-                .show()
-            return
-        }
-        if (d.spec.scheme in setOf("mohuan", "mohuan_m")) {
-            val names = GoveePackets.MOHUAN_SCENES.map { it.first }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("${d.name} — MohuanLED")
-                .setItems(names) { _, which ->
-                    val modeId = GoveePackets.MOHUAN_SCENES[which].second
-                    lastModeMap[d.address] = modeId
-                    ble.enqueuePackets(
-                        d,
-                        listOf(
-                            GoveePackets.power(true, d.spec),
-                            GoveePackets.mohuanScene(modeId, 0x04)
-                        )
-                    )
-                }
-                .show()
-            return
-        }
-        if (d.spec.segments > 1 && d.spec.scheme in setOf("h60a6", "h61a8", "h3010", "h6061")) {
-            val n = d.spec.segments
-            val maxBits = if (d.spec.scheme == "h61a8") 16 else 24
-            val clampedN = n.coerceAtMost(maxBits)
-            val half = clampedN / 2
-            val mask1 = (1 shl half) - 1
-            val mask2 = ((1 shl clampedN) - 1) xor mask1
-            val options = arrayOf(
-                "$n-seg Rainbow",
-                "Half Red / Half Blue",
-                "Half Green / Half Purple",
-                "Warm Gold (All $n seg)"
-            )
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.rgbic_title, d.name, n))
-                .setItems(options) { _, which ->
-                    when (which) {
-                        0 -> sendRainbowOrScene(d)
-                        1 -> ble.enqueuePackets(
-                            d,
-                            listOf(GoveePackets.power(true, d.spec))
-                                + GoveePackets.colorFramesForSpec(255, 0, 0, d.spec, mask1)
-                                + GoveePackets.colorFramesForSpec(0, 80, 255, d.spec, mask2)
-                        )
-                        2 -> ble.enqueuePackets(
-                            d,
-                            listOf(GoveePackets.power(true, d.spec))
-                                + GoveePackets.colorFramesForSpec(0, 255, 80, d.spec, mask1)
-                                + GoveePackets.colorFramesForSpec(180, 0, 255, d.spec, mask2)
-                        )
-                        3 -> sendColor(d, 255, 160, 20)
-                    }
-                }
-                .show()
-        } else {
-            val isCam = listOf("H6104", "H6199", "H6054", "H605A", "H605B", "H605C", "H6099")
-                .any { d.name.contains(it, ignoreCase = true) }
-            val extraList = if (isCam) {
-                listOf(
-                    "Camera: Video Movie (All)" to GoveePackets.goveeVideoMode(game = false, part = false),
-                    "Camera: Video Game (All)" to GoveePackets.goveeVideoMode(game = true, part = false),
-                    "Camera: Video Movie (Part)" to GoveePackets.goveeVideoMode(game = false, part = true),
-                    "Music: Classic Mic (0x01)" to GoveePackets.goveeMusicClassic(),
-                    "Music: Mic (0x05)" to GoveePackets.goveeMusicMic(),
-                    "Music: Spectrum (0x13)" to GoveePackets.goveeMusicNew()
-                )
-            } else {
-                listOf(
-                    "Music: Classic Mic (0x01)" to GoveePackets.goveeMusicClassic(),
-                    "Music: Mic (0x05)" to GoveePackets.goveeMusicMic(),
-                    "Music: Spectrum (0x13)" to GoveePackets.goveeMusicNew(),
-                    "Video / Camera Mode" to GoveePackets.goveeVideoMode(game = false, part = false)
-                )
-            }
-            val sceneNames = GoveePackets.LEGACY_SCENES.map { it.first }
-            val allNames = (extraList.map { it.first } + sceneNames).toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.scenes_title, d.name))
-                .setItems(allNames) { _, which ->
-                    val pkt = if (which < extraList.size) {
-                        extraList[which].second
-                    } else {
-                        val sceneId = GoveePackets.LEGACY_SCENES[which - extraList.size].second
-                        GoveePackets.sceneLegacy(sceneId)
-                    }
-                    ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), pkt))
-                }
-                .show()
-        }
-    }
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun showRgbDialog(d: GoveeDeviceItem) {
         val box = LinearLayout(this).apply {
@@ -441,14 +359,14 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(12) }
         }
         val btnModeRgb = TextView(this).apply {
-            text = "RGB"
+            text = getString(R.string.rgb_mode)
             gravity = Gravity.CENTER
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) }
         }
         val btnModeHsv = TextView(this).apply {
-            text = "HSV"
+            text = getString(R.string.hsv_mode)
             gravity = Gravity.CENTER
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -538,17 +456,7 @@ class MainActivity : AppCompatActivity() {
 
         fun refreshReadout() {
             previewDrawable.setColor(Color.rgb(r, g, b))
-            txtHex.text = String.format(
-                "#%02X%02X%02X • RGB(%d,%d,%d) • HSV(%d°,%d%%,%d%%)",
-                r, g, b, r, g, b,
-                hsv[0].toInt(), (hsv[1] * 100).toInt(), (hsv[2] * 100).toInt()
-            )
-            val satStart = Color.HSVToColor(floatArrayOf(hsv[0], 0f, hsv[2]))
-            val satEnd = Color.HSVToColor(floatArrayOf(hsv[0], 1f, hsv[2]))
-            satBar.colors = intArrayOf(satStart, satEnd)
-
-            val valEnd = Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], 1f))
-            valBar.colors = intArrayOf(Color.BLACK, valEnd)
+            txtHex.text = getString(R.string.color_readout, r, g, b)
         }
 
         fun makeGradientSlider(
@@ -620,9 +528,9 @@ class MainActivity : AppCompatActivity() {
             txtR.text = r.toString()
             txtG.text = g.toString()
             txtB.text = b.toString()
-            txtH.text = "${hsv[0].toInt()}°"
-            txtS.text = "${(hsv[1] * 100).toInt()}%"
-            txtV.text = "${(hsv[2] * 100).toInt()}%"
+            txtH.text = getString(R.string.angle_value, hsv[0].toInt())
+            txtS.text = getString(R.string.percent_value, (hsv[1] * 100).toInt())
+            txtV.text = getString(R.string.percent_value, (hsv[2] * 100).toInt())
             updating = false
             refreshReadout()
         }
@@ -639,16 +547,16 @@ class MainActivity : AppCompatActivity() {
             txtR.text = r.toString()
             txtG.text = g.toString()
             txtB.text = b.toString()
-            txtH.text = "${hsv[0].toInt()}°"
-            txtS.text = "${(hsv[1] * 100).toInt()}%"
-            txtV.text = "${(hsv[2] * 100).toInt()}%"
+            txtH.text = getString(R.string.angle_value, hsv[0].toInt())
+            txtS.text = getString(R.string.percent_value, (hsv[1] * 100).toInt())
+            txtV.text = getString(R.string.percent_value, (hsv[2] * 100).toInt())
             updating = false
             refreshReadout()
         }
 
-        makeGradientSlider(rgbContainer, "Red (R)", 255, r, rBar) { r = it; syncFromRgb() }.also { sbR = it.first; txtR = it.second }
-        makeGradientSlider(rgbContainer, "Green (G)", 255, g, gBar) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
-        makeGradientSlider(rgbContainer, "Blue (B)", 255, b, bBar) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
+        makeGradientSlider(rgbContainer, getString(R.string.red_channel), 255, r, rBar) { r = it; syncFromRgb() }.also { sbR = it.first; txtR = it.second }
+        makeGradientSlider(rgbContainer, getString(R.string.green_channel), 255, g, gBar) { g = it; syncFromRgb() }.also { sbG = it.first; txtG = it.second }
+        makeGradientSlider(rgbContainer, getString(R.string.blue_channel), 255, b, bBar) { b = it; syncFromRgb() }.also { sbB = it.first; txtB = it.second }
 
         makeGradientSlider(hsvContainer, getString(R.string.hue_label), 360, 0, hueBar) {
             hsv[0] = it.toFloat(); syncFromHsv()
@@ -681,17 +589,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun appendLog(msg: String) {
-        txtLog.text = "$msg\n${txtLog.text}".take(2500)
+        txtLog.text = getString(R.string.log_entry, msg, txtLog.text).take(2500)
     }
 
-    inner class DeviceAdapter : RecyclerView.Adapter<DeviceAdapter.VH>() {
+    private inner class DeviceAdapter : ListAdapter<DeviceRow, DeviceAdapter.VH>(object : DiffUtil.ItemCallback<DeviceRow>() {
+        override fun areItemsTheSame(old: DeviceRow, new: DeviceRow) = old.device.address == new.device.address
+        override fun areContentsTheSame(old: DeviceRow, new: DeviceRow) = old == new
+    }) {
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val chkSelected: CheckBox = v.findViewById(R.id.chkSelected)
+            val txtCommandState: TextView = v.findViewById(R.id.txtCommandState)
+            val txtObservation: TextView = v.findViewById(R.id.txtObservation)
             val imgIcon: ImageView = v.findViewById(R.id.imgIcon)
             val txtName: TextView = v.findViewById(R.id.txtName)
             val txtMeta: TextView = v.findViewById(R.id.txtMeta)
             val txtRssi: TextView = v.findViewById(R.id.txtRssi)
             val txtBriVal: TextView = v.findViewById(R.id.txtBriVal)
-            val txtTempVal: TextView = v.findViewById(R.id.txtTempVal)
             val btnOn: Button = v.findViewById(R.id.btnOn)
             val btnOff: Button = v.findViewById(R.id.btnOff)
             val btnScenes: Button = v.findViewById(R.id.btnScenes)
@@ -705,10 +618,6 @@ class MainActivity : AppCompatActivity() {
             val swatchPurple: View = v.findViewById(R.id.swatchPurple)
             val swatchWhite: View = v.findViewById(R.id.swatchWhite)
             val seekBrightness: SeekBar = v.findViewById(R.id.seekBrightness)
-            val seekTemp: SeekBar = v.findViewById(R.id.seekTemp)
-            val layoutSpeed: View = v.findViewById(R.id.layoutSpeed)
-            val txtSpeedVal: TextView = v.findViewById(R.id.txtSpeedVal)
-            val seekSpeed: SeekBar = v.findViewById(R.id.seekSpeed)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -716,20 +625,58 @@ class MainActivity : AppCompatActivity() {
             return VH(v)
         }
 
-        override fun getItemCount(): Int = devices.size
 
         override fun onBindViewHolder(h: VH, pos: Int) {
-            val d = devices[pos]
+            val d = getItem(pos).device
+            val caps = d.support.capabilities
+            val selected = ble.isAuthorized(d.address)
+            h.chkSelected.setOnCheckedChangeListener(null)
+            h.chkSelected.isChecked = selected
+            h.chkSelected.isEnabled = d.support.controllable
+            h.chkSelected.text = getString(if (d.support.controllable) R.string.select_owned_device else R.string.unsupported_protocol)
+            h.chkSelected.setOnCheckedChangeListener { _, checked -> ble.authorize(d, checked) }
+            h.btnOn.isEnabled = selected && Capability.POWER in caps
+            h.btnOff.isEnabled = selected && Capability.POWER in caps
+            h.btnRgbPicker.isEnabled = selected && Capability.RGB in caps
+            h.btnScenes.text = getString(R.string.refresh_state)
+            h.btnScenes.visibility = if (Capability.READBACK in caps) View.VISIBLE else View.GONE
+            h.btnScenes.isEnabled = selected
+            h.btnScenes.setOnClickListener { ble.refreshState(d) }
+            h.seekBrightness.isEnabled = selected && Capability.BRIGHTNESS in caps
+            h.txtCommandState.text = getString(when (commandStates[d.address]?.status) {
+                CommandStatus.REQUESTED -> R.string.command_requested
+                CommandStatus.PENDING -> R.string.command_pending
+                CommandStatus.SENT -> R.string.command_sent
+                CommandStatus.UNVERIFIED -> R.string.command_unverified
+                CommandStatus.FAILED -> R.string.command_failed
+                else -> R.string.state_unknown
+            })
+            h.txtObservation.text = observations[d.address]?.let { obs ->
+                getString(R.string.observed_state, obs.power?.let { getString(if (it) R.string.btn_on else R.string.btn_off) } ?: "?", obs.brightnessRaw?.toString() ?: "?", obs.rgb?.let { "${it.first},${it.second},${it.third}" } ?: "?", obs.mode?.toString() ?: "?", obs.firmware ?: "?")
+            } ?: getString(R.string.state_unknown)
             val isIcicle = d.name.contains("H70D", ignoreCase = true)
             h.imgIcon.setImageResource(if (isIcicle) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
-            h.txtName.text = d.name
-            val segInfo = if (d.spec.segments > 0) " • ${d.spec.segments} seg" else ""
-            h.txtMeta.text = "${d.address} • ${d.sku ?: "LED"} (${d.spec.scheme}$segInfo)"
-            h.txtRssi.text = "${d.rssi} dBm"
+            h.txtName.text = if (d.address in profiles.favorites) getString(R.string.favorite_name, d.name) else d.name
+            h.txtName.setOnLongClickListener {
+                AlertDialog.Builder(this@MainActivity).setTitle(d.name)
+                    .setItems(arrayOf(getString(R.string.toggle_favorite), getString(R.string.save_color_preset))) { _, choice ->
+                        if (choice == 0) {
+                            val favorites = profiles.favorites.toMutableSet()
+                            if (!favorites.add(d.address)) favorites.remove(d.address)
+                            saveProfiles(profiles.copy(favorites = favorites))
+                        } else askName { name ->
+                            val rgb = lastRgbMap[d.address] ?: Triple(255, 0, 0)
+                            saveProfiles(profiles.copy(presets = profiles.presets.filter { it.name != name } + ColorPreset(name, rgb.first, rgb.second, rgb.third)))
+                        }
+                    }.show()
+                true
+            }
+            h.txtMeta.text = getString(R.string.device_meta, d.address, d.sku ?: "LED", d.spec.scheme)
+            h.txtRssi.text = getString(R.string.signal_strength, d.rssi)
 
             h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
             h.btnOff.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
-            h.btnScenes.setOnClickListener { showScenesDialog(d) }
+
             h.btnRgbPicker.setOnClickListener { showRgbDialog(d) }
 
             val swatches = listOf(
@@ -745,54 +692,25 @@ class MainActivity : AppCompatActivity() {
             for ((view, r, gb) in swatches) {
                 val (g, b) = gb
                 view.backgroundTintList = ColorStateList.valueOf(Color.rgb(r, g, b))
+                view.isEnabled = selected && Capability.RGB in caps
+                view.contentDescription = getString(R.string.color_swatch, r, g, b)
                 view.setOnClickListener { sendColor(d, r, g, b) }
             }
 
+            h.seekBrightness.setOnSeekBarChangeListener(null)
+            if (!h.seekBrightness.isPressed) h.seekBrightness.progress = requestedBrightness[d.address] ?: 100
+            h.txtBriVal.text = getString(R.string.bri_value_fmt, h.seekBrightness.progress.coerceAtLeast(1))
             h.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     h.txtBriVal.text = getString(R.string.bri_value_fmt, p.coerceAtLeast(1))
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
-                    val lastRgb = lastRgbMap[d.address] ?: Triple(255, 255, 255)
-                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec, lastRgb)))
+                    requestedBrightness[d.address] = sb.progress.coerceAtLeast(1)
+                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec)), "brightness")
                 }
             })
 
-            h.seekTemp.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    val k = 2000 + p * 100
-                    h.txtTempVal.text = getString(R.string.temp_value_fmt, k)
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar) {
-                    val k = 2000 + sb.progress * 100
-                    ble.enqueuePackets(
-                        d,
-                        listOf(GoveePackets.power(true, d.spec)) + GoveePackets.colorTempFramesForSpec(k, d.spec)
-                    )
-                }
-            })
-
-            if (GoveePackets.supportsSpeed(d.spec)) {
-                h.layoutSpeed.visibility = View.VISIBLE
-                h.seekSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                        h.txtSpeedVal.text = "${p + 1}%"
-                    }
-                    override fun onStartTrackingTouch(sb: SeekBar?) {}
-                    override fun onStopTrackingTouch(sb: SeekBar) {
-                        val sp = sb.progress + 1
-                        val lastRgb = lastRgbMap[d.address] ?: Triple(255, 0, 0)
-                        val pkt = GoveePackets.speedForSpec(sp, d.spec, lastModeMap[d.address], lastRgb)
-                        if (pkt != null) {
-                            ble.enqueuePackets(d, listOf(pkt))
-                        }
-                    }
-                })
-            } else {
-                h.layoutSpeed.visibility = View.GONE
-            }
         }
     }
 }

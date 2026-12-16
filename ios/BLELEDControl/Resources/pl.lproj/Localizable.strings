@@ -1,6 +1,6 @@
 "app_name" = "BLE LED Control";
-"subtitle_models" = "Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb";
-"quick_control_all" = "Szybkie sterowanie (wszystkie)";
+"subtitle_models" = "Lokalne oświetlenie Bluetooth";
+"quick_control_all" = "Szybkie sterowanie (wybrane)";
 "btn_on" = "WŁ";
 "btn_off" = "WYŁ";
 "btn_red" = "Czerw.";
@@ -26,7 +26,6 @@
 "disconnected_fmt" = "%@: rozłączono (status=%d)";
 "services_err_fmt" = "%@: błąd usług (%d)";
 "char_not_found" = "%@: nie znaleziono charakterystyki sterującej";
-"ok_packets" = "%@: OK (%d pak.)";
 "write_status_fmt" = "%@: status zapisu=%d";
 "color_dialog_title" = "%@ — Kolor (HSV / RGB)";
 "hue_label" = "Barwa";
@@ -38,3 +37,15 @@
 "rgbic_title" = "%@ — RGBIC (%d segm.)";
 "lang_dialog_title" = "Język aplikacji";
 "lang_system" = "Domyślny systemowy";
+
+"select_owned_device" = "To moje urządzenie lub mam zgodę na sterowanie";
+"select_device_first" = "Najpierw wybierz autoryzowane urządzenie";
+"unsupported_protocol" = "Brak potwierdzonego profilu protokołu";
+"sent_unverified" = "%1$@: wysłano %2$d pakietów; wykonanie niepotwierdzone";
+"invalid_packet" = "Nieprawidłowa sekwencja pakietów";
+"queue_full" = "Kolejka poleceń jest pełna";
+"scan_failed" = "Błąd skanowania BLE (%d)";
+"unknown_device" = "Nieznane urządzenie";
+"state_unknown" = "Stan nieznany; suwaki pokazują żądane wartości";
+"observed_state" = "Odczyt: zasilanie %1$@; bajt jasności %2$@";
+"color_swatch" = "RGB %1$d, %2$d, %3$d";

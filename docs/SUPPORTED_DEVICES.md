@@ -1,38 +1,21 @@
-# Supported Devices
+# Supported profiles and evidence
 
-`BLE LED Control` groups device compatibility into three clear tiers:
+No hardware was tested in this audit. **Protocol Verified** means that the software framing/profile agrees with cited public sources, not that any physical unit was certified. Advertisement names can be spoofed; the selected device must expose its model-scoped GATT endpoint. Firmware/hardware differences may still prevent operation.
 
-- **Tested** — Verified on physical hardware and/or full wire captures against vendor firmware.
-- **Experimental** — Implemented from official decompiled protocol tables / community BLE specifications and verified in automated packet unit tests (`LedProtocolVerificationTest`), awaiting broader community hardware reports.
-- **Planned** — Scheduled for upcoming releases (see [`ROADMAP.md`](../ROADMAP.md)).
+| Manufacturer / model | Protocol | Enabled features | Firmware / hardware limits | Status / source |
+|---|---|---|---|---|
+| Govee H6104 | Legacy 02, brightness 255; Govee endpoint or model-scoped FFE0/FFE1 UART | Power, brightness, whole-strip RGB | Revisions unqualified; no camera/music/CCT claim; upstream read/write brightness details differ | Protocol Verified; [Mezzle models](https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/models.py), [lasswellt BLE](https://github.com/lasswellt/govee-homeassistant/blob/1bc6e2faf31da8b8fc8edb40083ee9e881a82919/custom_components/govee/api/ble.py) |
+| Govee H6127 | Legacy 02, brightness 255 | Power, brightness, RGB | Firmware/revision unknown; no extra capabilities inferred | Protocol Verified; Mezzle models above |
+| Govee H6159 | Legacy 02, brightness 255 | Power, brightness, RGB; Android read-only power/brightness/legacy RGB/raw-mode/version refresh | Public captured profile; physical behavior unverified here; query-equal OFF remains unknown until non-echo ON evidence in this connection | Protocol Verified; [protocol/parser](https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py), [readback qualification](https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/readback.py) |
+| Govee H617A | 15 RGBIC color dialect, brightness 100; common 15-segment whole-strip mask | Power, brightness, whole-strip RGB | Community captures on pact 10/1, firmware 3.02.24; other firmware unqualified; no universal encryption or segment readback claim | Protocol Verified for documented dialect; Mezzle models/protocol above |
+| Govee H6199 | 15 color dialect, brightness 100 | Power, brightness, whole-strip RGB | Firmware differences and lag reported; no segment-state, scene, camera or music UI | Protocol Verified for documented dialect; same sources; upstream references differ in brightness prior |
+| Govee H1270 | Encrypted segmented family candidate | None | Manufacturer-dependent crypto/provenance unreviewed; current app deliberately has no cipher | Unsupported; lasswellt BLE documents encrypted requirement |
+| Govee H6072 | Candidate RGBIC lamp | None | Upstream warns advertisements can coexist with rejected commands; absent from current curated catalog | Unsupported; lasswellt BLE + Mezzle models |
+| Other Govee / Minger / ihoment aliases | Unknown/unqualified | None | Former bulk catalog was not compatibility evidence and is excluded pending provenance review | Unsupported / Catalog Only as applicable |
+| ELK/Lotus/MELK, BJ_LED/Mohuan, Triones/Magic Home, SP1xx/BanlanX, Playbulb | Unqualified current publication | None | Prior builders/tables preserved privately; protocol dialect/version/provenance must be established before reintroduction | Unsupported in this publication |
 
----
+Verification levels are: Hardware Tested (reproducible project hardware report), Community Verified (linked exact model/firmware report), Protocol Verified (documented software framing), Experimental (explicit incomplete profile), Catalog Only (record without qualified control), Unsupported (no usable qualified implementation). No current profile is Hardware Tested, and no experimental vendor control is enabled.
 
-## 1. Compatibility Matrix by Ecosystem
+AA05 is model/layout specific. H6159 white reports do not contain a measured Kelvin field; H617A/H6199 AA05 may not contain RGB at all. EE20 brightness has family qualifiers; it is not enabled universally. Firmware information is shown only when a valid response supplies it. Unknown information stays unknown.
 
-| Ecosystem / Brand | Advertised BLE Prefixes | Capabilities | Status |
-|---|---|---|---|
-| **Govee / ihoment / Minger** (Legacy RGB & Camera) | `ihoment_H6104`, `Govee_H6127`, `H6159`, `H6199`, `Minger_*` | Power, Brightness (`20..254`), RGB, HSV, CCT (`2000K–9000K`), Camera Video/Game, Mic Music, 21 Scenes | **Tested** |
-| **Govee RGBIC & Encrypted AES** | `Govee_H70D2`, `H6076`, `H617A`, `H60A6` (`0xE7` `AES-ECB + RC4`) | Session Handshake, Power, Brightness, Per-Segment RGBIC Rainbow & Split Masks, CCT | **Tested** |
-| **LotusLamp X / ELK-BLEDOM** | `ELK-BLEDOM`, `ELK-BULB`, `ELBU-`, `JACKYLED`, `KS03`, `BLEDOM`, `DUOCO` | Power, Brightness, RGB, HSV, Effect Speed (`1–100%`), 23 Built-in Dynamic Modes | **Tested** |
-| **MELK Symphony & TVLED** | `MELK-OA*`, `ELK-BLEDDM`, `SXY-*`, `MELK-TVLED` | Power, Brightness, RGB, Effect Speed, 213 Addressable IC Modes, 28 Scenes, TV Camera Ambilight | **Tested** |
-| **MohuanLED** | `BJ_LED`, `BJ_LED_M` | Power (`0x02`/`0x06`), 7-Byte RGB, Scaled Brightness, 22 Dynamic Effects, Speed | **Tested** |
-| **Govee Expanded Catalog (392 SKUs)** | `H6006`, `H6188`, `H61A8`, `H6061` (Hexa Glide), `H70BC`/`H3010` (`0xA3`), `B708x`, `R617x` | Scheme-specific RGB/RGBIC masks, multi-frame `0xA3` units, `NumberUtil` brightness, relay/plug power modes | **Experimental** |
-| **Lotus Dual-White (`BLEDWCT`)** | `ELK-BLEDWCT`, `YD-BLEDW`, `MELK-OC` | Warm/Cold white balance (`0x7E 07 05 02`), Brightness, Classic ELK modes | **Experimental** |
-| **Triones / HappyLighting / Magic Home BLE** | `Triones*`, `LEDBlue*`, `LEDBLE*`, `QHM-*`, `Dream~*`, `HappyLighting`, `Zengge`, `SurpLife` | Power, RGB, Brightness, 20 Gradual/Crossfade/Strobe Scenes, Speed (`1..31`) | **Experimental** |
-| **SP1xx Pixel Controllers** | `SP110E`, `SP105E`, `SP107E`, `SP108E` | Power, RGB, Brightness, Speed, Auto-Cycle (`0x06`), Presets `1..120` (`0x2C`) | **Experimental** |
-| **BanlanX (`SP6xxE` / `SP511E`)** | `SP611E`, `SP601E`, `SP602E`, `SP608E`, `SP617E`, `SP620E`, `SP621E`, `SP630E`, `SP511E` | Variant-specific `0xA0`/`0xAA`/`0x88`/`0x53` Power, RGB, Brightness, Pixel Scenes & Music Reactive (`0xC9`) | **Experimental** |
-| **MiPow Playbulb** | `PLAYBULB*`, `MIPOW*` | Dual-characteristic `0xfffc` 4-byte WRGB + `0xfffb` 8-byte Rainbow/Candle/Pulse/Flash & Speed | **Experimental** |
-| **Govee AES-GCM v2 (`encryptVersion = 2`)** | Newer Wi-Fi+BLE Matter fixtures reporting `bgc[1] == 2` | Automatic plaintext fallback today; full AES-GCM v2 session planned | **Planned** |
-| **WLED BLE / Corsican / Cololight BLE** | DIY ESP32 WLED BLE GATT & Cololight strips | Native WLED JSON-over-BLE & segment sync | **Planned** |
-
----
-
-## 2. Reporting Hardware Verification
-
-Tested a controller listed as **Experimental**? Open an issue or pull request with:
-1. Advertised BLE device name (e.g. `SP611E` or `Govee_H6061_XXXX`)
-2. Android or iOS version
-3. Which controls (Power, RGB, Brightness, CCT, Scenes, Speed) worked as expected
-
-See [`docs/protocols/README.md`](protocols/README.md) for wire-level specifications.
+The old 392-record table and 44 mask-width conflicts are described without reproducing unverified data in [CATALOG_REVIEW.md](audit/CATALOG_REVIEW.md). New profiles require licensed sources, exact vectors, supported endpoints and [hardware procedures](HARDWARE_TESTING.md). Simulated tests never establish physical compatibility.

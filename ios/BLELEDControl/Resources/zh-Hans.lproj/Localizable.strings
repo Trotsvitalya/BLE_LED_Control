@@ -1,6 +1,6 @@
 "app_name" = "BLE LED Control";
-"subtitle_models" = "Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb";
-"quick_control_all" = "快捷控制（全部）";
+"subtitle_models" = "本地蓝牙照明";
+"quick_control_all" = "快捷控制（已选设备）";
 "btn_on" = "开启";
 "btn_off" = "关闭";
 "btn_red" = "红色";
@@ -26,7 +26,6 @@
 "disconnected_fmt" = "%@: 已断开连接 (status=%d)";
 "services_err_fmt" = "%@: 服务错误 (%d)";
 "char_not_found" = "%@: 未找到控制特征";
-"ok_packets" = "%@: OK (%d 包)";
 "write_status_fmt" = "%@: 写入状态=%d";
 "color_dialog_title" = "%@ — 颜色 (HSV / RGB)";
 "hue_label" = "色相 (Hue)";
@@ -38,3 +37,15 @@
 "rgbic_title" = "%@ — RGBIC (%d 段)";
 "lang_dialog_title" = "界面语言";
 "lang_system" = "跟随系统";
+
+"select_owned_device" = "此设备属于我或我已获授权控制";
+"select_device_first" = "请先选择已获授权的设备";
+"unsupported_protocol" = "没有已确认的协议配置";
+"sent_unverified" = "%1$@：已发送 %2$d 个数据包；设备执行未确认";
+"invalid_packet" = "数据包序列无效";
+"queue_full" = "命令队列已满";
+"scan_failed" = "BLE 扫描失败（%d）";
+"unknown_device" = "未知设备";
+"state_unknown" = "设备状态未知；滑块显示请求值";
+"observed_state" = "已观察：电源 %1$@；亮度字节 %2$@";
+"color_swatch" = "RGB %1$d、%2$d、%3$d";

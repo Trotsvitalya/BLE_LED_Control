@@ -4,9 +4,7 @@ struct ContentView: View {
     @StateObject private var ble = BleLedManager()
     @ObservedObject private var l10n = LocalizationManager.shared
     @State private var lastRgbMap: [UUID: RgbColor] = [:]
-    @State private var lastModeMap: [UUID: Int] = [:]
     @State private var colorPickerDevice: LedDeviceItem?
-    @State private var scenesDevice: LedDeviceItem?
     @State private var showLanguageSheet: Bool = false
 
     var body: some View {
@@ -26,11 +24,10 @@ struct ContentView: View {
                             ForEach(ble.devices) { device in
                                 DeviceCardView(
                                     device: device,
+                                    selected: ble.authorized.contains(device.id),
+                                    onSelection: { ble.authorize(device: device, allow: $0) },
                                     onPower: { on in
                                         ble.enqueuePackets(device: device, packets: [LedPackets.power(on: on, spec: device.spec)])
-                                    },
-                                    onScenes: {
-                                        scenesDevice = device
                                     },
                                     onColorPicker: {
                                         colorPickerDevice = device
@@ -39,20 +36,9 @@ struct ContentView: View {
                                         sendColor(device: device, rgb: rgb)
                                     },
                                     onBrightness: { pct in
-                                        let lastRgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 255, b: 255)
-                                        ble.enqueuePackets(device: device, packets: [LedPackets.brightness(percent: pct, spec: device.spec, lastRgb: lastRgb)])
-                                    },
-                                    onColorTemp: { kelvin in
-                                        let pkts = [LedPackets.power(on: true, spec: device.spec)]
-                                            + LedPackets.colorTempFramesForSpec(kelvin: kelvin, spec: device.spec)
-                                        ble.enqueuePackets(device: device, packets: pkts)
-                                    },
-                                    onSpeed: { speedPct in
-                                        let lastRgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
-                                        if let pkt = LedPackets.speedForSpec(percent: speedPct, spec: device.spec, lastMode: lastModeMap[device.id], lastRgb: lastRgb) {
-                                            ble.enqueuePackets(device: device, packets: [pkt])
-                                        }
+                                        ble.enqueuePackets(device: device, packets: [LedPackets.brightness(percent: pct, spec: device.spec)], coalesceKey: "brightness")
                                     }
+
                                 )
                             }
                         }
@@ -74,17 +60,6 @@ struct ContentView: View {
                     sendColor(device: device, rgb: rgb)
                 }
             )
-        }
-        .sheet(item: $scenesDevice) { device in
-            ScenesSheet(
-                device: device,
-                lastRgb: lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
-            ) { modeId, packets in
-                if let modeId = modeId {
-                    lastModeMap[device.id] = modeId
-                }
-                ble.enqueuePackets(device: device, packets: packets)
-            }
         }
         .sheet(isPresented: $showLanguageSheet) {
             LanguagePickerSheet()
@@ -142,26 +117,21 @@ struct ContentView: View {
 
             HStack(spacing: 8) {
                 quickChip(title: l10n.tr("btn_on"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
-                    for d in ble.devices {
+                    for d in ble.devices.filter({ ble.authorized.contains($0.id) }) {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: true, spec: d.spec)])
                     }
                 }
                 quickChip(title: l10n.tr("btn_off"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
-                    for d in ble.devices {
+                    for d in ble.devices.filter({ ble.authorized.contains($0.id) }) {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: false, spec: d.spec)])
                     }
                 }
                 quickChip(title: l10n.tr("btn_red"), fg: AppColors.danger, bg: Color(hex: 0x261419)) {
-                    for d in ble.devices {
+                    for d in ble.devices.filter({ ble.authorized.contains($0.id) }) {
                         sendColor(device: d, rgb: RgbColor(r: 255, g: 0, b: 0))
                     }
                 }
-                quickChip(title: l10n.tr("btn_rainbow"), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
-                    for d in ble.devices {
-                        let pkts = [LedPackets.power(on: true, spec: d.spec)] + LedPackets.rainbowForSpec(d.spec)
-                        ble.enqueuePackets(device: d, packets: pkts)
-                    }
-                }
+
             }
 
             Button(action: {
@@ -194,7 +164,7 @@ struct ContentView: View {
         )
     }
 
-    private func quickChip(title: String, fg: Color, bg: Color, action: @escaping () -> Void) -> some View {
+    private func quickChip(title: String, fg: Color, bg: Color, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
@@ -209,6 +179,7 @@ struct ContentView: View {
                         .stroke(AppColors.border, lineWidth: 1)
                 )
         }
+        .disabled(!enabled || ble.authorized.isEmpty)
     }
 
     private var emptyStateView: some View {
@@ -300,13 +271,12 @@ private struct LanguagePickerSheet: View {
 
 private struct DeviceCardView: View {
     let device: LedDeviceItem
+    let selected: Bool
+    let onSelection: (Bool) -> Void
     let onPower: (Bool) -> Void
-    let onScenes: () -> Void
     let onColorPicker: () -> Void
     let onQuickColor: (RgbColor) -> Void
     let onBrightness: (Int) -> Void
-    let onColorTemp: (Int) -> Void
-    let onSpeed: (Int) -> Void
 
     @ObservedObject private var l10n = LocalizationManager.shared
     @State private var brightness: Double = 100
@@ -361,6 +331,14 @@ private struct DeviceCardView: View {
                     .cornerRadius(8)
             }
 
+            Toggle(l10n.tr(device.support.controllable ? "select_owned_device" : "unsupported_protocol"),
+                   isOn: Binding(get: { selected }, set: onSelection))
+                .disabled(!device.support.controllable)
+                .font(.system(size: 12))
+            Text(l10n.tr("state_unknown"))
+                .font(.system(size: 11))
+                .foregroundColor(AppColors.textSecondary)
+
             HStack(spacing: 6) {
                 actionBtn(title: l10n.tr("btn_on"), fg: AppColors.bg, bg: AppColors.accent) {
                     onPower(true)
@@ -368,13 +346,12 @@ private struct DeviceCardView: View {
                 actionBtn(title: l10n.tr("btn_off"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
                     onPower(false)
                 }
-                actionBtn(title: l10n.tr("btn_scenes"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
-                    onScenes()
-                }
                 actionBtn(title: l10n.tr("btn_color"), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
                     onColorPicker()
                 }
             }
+
+            .disabled(!selected)
 
             HStack(spacing: 8) {
                 ForEach(0..<swatches.count, id: \.self) { idx in
@@ -390,6 +367,8 @@ private struct DeviceCardView: View {
                     }
                 }
             }
+
+            .disabled(!selected || !device.support.capabilities.contains(.rgb))
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -411,50 +390,10 @@ private struct DeviceCardView: View {
                 )
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(l10n.tr("temp_label"))
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColors.textSecondary)
-                    Spacer()
-                    let snappedK = Int(round(kelvin / 100.0)) * 100
-                    Text(String(format: l10n.tr("temp_value_fmt"), snappedK))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(AppColors.textPrimary)
-                }
-                GradientSlider(
-                    value: $kelvin,
-                    range: 2000...9000,
-                    gradientColors: [Color(hex: 0xFF9E3D), Color(hex: 0xFFF5E4), Color(hex: 0xA8D8FF)],
-                    onEditingEnded: {
-                        let snappedK = Int(round(kelvin / 100.0)) * 100
-                        onColorTemp(snappedK)
-                    }
-                )
-            }
+            .disabled(!selected || !device.support.capabilities.contains(.brightness))
 
-            if LedPackets.supportsSpeed(device.spec) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(l10n.tr("speed_label"))
-                            .font(.system(size: 12))
-                            .foregroundColor(AppColors.textSecondary)
-                        Spacer()
-                        Text("\(max(1, Int(round(speed))))%")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(AppColors.accent)
-                    }
-                    GradientSlider(
-                        value: $speed,
-                        range: 1...100,
-                        gradientColors: [Color(hex: 0x1F242D), Color(hex: 0x38BDF8)],
-                        onEditingEnded: {
-                            onSpeed(max(1, Int(round(speed))))
-                        }
-                    )
-                }
-            }
         }
+
         .padding(14)
         .background(AppColors.card)
         .cornerRadius(16)

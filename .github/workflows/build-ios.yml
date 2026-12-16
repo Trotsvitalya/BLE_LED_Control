@@ -6,7 +6,14 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/build-ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-ios:
@@ -21,6 +28,13 @@ jobs:
       - name: Generate Xcode project
         working-directory: ios
         run: xcodegen generate
+
+      - name: Run iOS simulator unit tests
+        working-directory: ios
+        run: |
+          set -o pipefail
+          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if "iPhone" in d["name"]))')
+          xcodebuild -project BLELEDControl.xcodeproj -scheme BLELEDControl -destination "platform=iOS Simulator,id=$DEVICE_ID" CODE_SIGNING_ALLOWED=NO test
 
       - name: Build unsigned iOS 15+ app
         working-directory: ios
@@ -57,3 +71,4 @@ jobs:
         with:
           name: BLE-LED-Control-iOS15-unsigned
           path: ios/BLE-LED-Control-iOS15-unsigned.ipa
+          retention-days: 14

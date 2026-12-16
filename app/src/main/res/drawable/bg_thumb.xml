@@ -4,8 +4,8 @@
     <size
         android:width="18dp"
         android:height="18dp" />
-    <solid android:color="#F8FAFC" />
+    <solid android:color="@color/text_primary" />
     <stroke
         android:width="2.5dp"
-        android:color="#B7F300" />
+        android:color="@color/accent_lime" />
 </shape>

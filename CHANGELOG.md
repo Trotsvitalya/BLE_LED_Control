@@ -1,6 +1,17 @@
 # Changelog
 
-All notable changes to **BLE LED Control** are documented in this file.
+
+## Unreleased — reviewed development snapshot
+
+- Publish only five public plaintext Govee profiles. Preserve and exclude the inherited crypto/embedded constant, bulk catalog, tint/effect tables and unqualified vendor/advanced builders pending provenance review; do not rewrite history.
+- Preserve user SKU-boundary fixes, explicit device authorization, safe bulk/group scope, lifecycle cancellation, bounded queues and non-replay retries.
+- Fix query echoes being misreported as OFF/brightness/mode. Add H6159 read-only legacy RGB/raw-mode/firmware refresh without invented Kelvin or universal EE20 decoding.
+- Add the write gate used by Android and deterministic fake callback tests; expand malformed, boundary, queue, retry, state and configuration tests.
+- Reject duplicate backup keys and malformed UTF-8. Keep local favorites, groups, presets, bounded worker I/O and redacted diagnostic export.
+- Replace full RecyclerView invalidations with asynchronous item diffs; localize readouts, remove inactive resources/overdraw and add themed launcher icon support.
+- Revalidate debug/release builds, tests, lint, both offline manifests, signing status, source publication exclusions and Git synchronization. Exact final counts are in docs/audit/FINAL_REPORT.md.
+
+Historical release notes below describe prior source and unverified claims; they are not current compatibility or hardware certification. No stable release or tag is created by this review.
 
 ## [1.5.0] - 2026-12-16
 ### Added

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "description": "Public framing fixtures; no physical compatibility claim.",
+  "vectors": [
+    {
+      "model": "H6159",
+      "command": "power_on",
+      "hex": "3301010000000000000000000000000000000033",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    },
+    {
+      "model": "H6159",
+      "command": "power_off",
+      "hex": "3301000000000000000000000000000000000032",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    },
+    {
+      "model": "H6159",
+      "command": "red",
+      "hex": "330502ff000000000000000000000000000000cb",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    },
+    {
+      "model": "H6159",
+      "command": "brightness_100_percent",
+      "hex": "3304ff00000000000000000000000000000000c8",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    },
+    {
+      "model": "H6159",
+      "command": "query_power",
+      "hex": "aa010000000000000000000000000000000000ab",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    },
+    {
+      "model": "H6159",
+      "command": "query_brightness",
+      "hex": "aa040000000000000000000000000000000000ae",
+      "source": "https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py",
+      "hardware_verified_here": false,
+      "firmware": "not qualified"
+    }
+  ]
+}

@@ -35,8 +35,8 @@ targets:
       path: BLELEDControl/Info.plist
       properties:
         CFBundleDisplayName: BLE LED Control
-        CFBundleShortVersionString: "1.5.0"
-        CFBundleVersion: "5"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSRequiresIPhoneOS: true
         UIUserInterfaceStyle: Dark
         UILaunchScreen:
@@ -47,3 +47,22 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSBluetoothAlwaysUsageDescription: BLE LED Control uses Bluetooth to discover and control nearby LED strips and bulbs without cloud access.
         NSBluetoothPeripheralUsageDescription: BLE LED Control uses Bluetooth to discover and control nearby LED strips and bulbs without cloud access.
+
+  BLELEDControlTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - BLELEDControlTests
+    dependencies:
+      - target: BLELEDControl
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BLELEDControl:
+    build:
+      targets:
+        BLELEDControl: all
+    test:
+      targets:
+        - BLELEDControlTests

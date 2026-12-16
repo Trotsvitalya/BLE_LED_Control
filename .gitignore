@@ -18,3 +18,20 @@
 /ios/build/
 /ios/Payload/
 /ios/BLELEDControl.xcodeproj/
+
+# Local research, credentials and non-source artifacts must never enter publication.
+*.xapk
+*.apks
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+.env
+.env.*
+*.hprof
+__pycache__/
+*.pyc
+/local-quarantine/
+/private/
+/diagnostics/
