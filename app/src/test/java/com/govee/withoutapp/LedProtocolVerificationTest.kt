@@ -73,7 +73,7 @@ class LedProtocolVerificationTest {
 
     @Test
     fun verifyAll392GoveeCatalogSkusProduceValidFrames() {
-        assertEquals(392, GoveeDeviceCatalog.BY_SKU.size)
+        assertEquals(392, GoveeDeviceCatalog.specs.size)
 
         assertEquals("H70D2", GoveeDeviceCatalog.extractSku("Govee_H70D2_7F0D"))
         assertEquals("H6104", GoveeDeviceCatalog.extractSku("ihoment_H6104_6968"))
@@ -81,7 +81,7 @@ class LedProtocolVerificationTest {
         assertEquals("R617G", GoveeDeviceCatalog.extractSku("Govee_R617G_ABCD"))
         assertNull(GoveeDeviceCatalog.extractSku("ELK-BLEDOM"))
 
-        for ((sku, spec) in GoveeDeviceCatalog.BY_SKU) {
+        for ((sku, spec) in GoveeDeviceCatalog.specs) {
             assertValid20ByteXorFrame(GoveePackets.power(true, spec), "$sku power ON")
             assertValid20ByteXorFrame(GoveePackets.power(false, spec), "$sku power OFF")
             for (bri in listOf(1, 50, 100)) {
@@ -181,10 +181,10 @@ class LedProtocolVerificationTest {
         assertEquals(3000 and 0xFF, kv9Pkt[5].toInt() and 0xFF)
 
         // Special power modes
-        assertEquals(0x11, GoveePackets.power(true, GoveeModelSpec("legacy_02", powerMode = "relay_outlet0"))[2].toInt() and 0xFF)
-        assertEquals(0xF0, GoveePackets.power(false, GoveeModelSpec("legacy_02", powerMode = "relay_all"))[2].toInt() and 0xFF)
-        assertEquals(0x02, GoveePackets.power(true, GoveeModelSpec("legacy_02", powerMode = "total_switch"))[1].toInt() and 0xFF)
-        assertEquals(0x30, GoveePackets.power(true, GoveeModelSpec("legacy_02", powerMode = "light_switch"))[1].toInt() and 0xFF)
+        assertEquals(0x11, GoveePackets.power(true, GoveeModelSpec("legacy_02", 0, 100, powerMode = "relay_outlet0"))[2].toInt() and 0xFF)
+        assertEquals(0xF0, GoveePackets.power(false, GoveeModelSpec("legacy_02", 0, 100, powerMode = "relay_all"))[2].toInt() and 0xFF)
+        assertEquals(0x02, GoveePackets.power(true, GoveeModelSpec("legacy_02", 0, 100, powerMode = "total_switch"))[1].toInt() and 0xFF)
+        assertEquals(0x30, GoveePackets.power(true, GoveeModelSpec("legacy_02", 0, 100, powerMode = "light_switch"))[1].toInt() and 0xFF)
     }
 
     @Test
