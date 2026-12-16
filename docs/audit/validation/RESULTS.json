@@ -8,7 +8,7 @@
     "lintWarningsPerVariant": 47
   },
   "finalCommand": "gradlew.bat test assembleDebug assembleRelease lintDebug lintRelease --no-daemon --console=plain",
-  "finalResult": "BUILD SUCCESSFUL in 53s",
+  "finalResult": "BUILD SUCCESSFUL in 49s",
   "tests": {
     "Debug": {
       "suites": [
@@ -154,7 +154,7 @@
     },
     "app/build/outputs/apk/release/app-release-unsigned.apk": {
       "bytes": 4732271,
-      "sha256": "352b4c74cb61b8e015f08040361b572e79f2916796697a9d982ae215522ccad6"
+      "sha256": "09739c77872d8a29b7faa66cf97b1c08b70f41bc36f0f5df9e24b50d87bfe1ae"
     }
   },
   "mergedManifests": {
@@ -189,5 +189,8 @@
   "osvRuntimeAdvisoryMatches": 0,
   "androidStringKeys": 83,
   "curatedProfiles": 5,
-  "packetFixtures": 6
+  "packetFixtures": 6,
+  "validatedSourceCommit": "2f11c2c6e8b0528d8b0e0a93184f2982637fb957",
+  "apkPermissionsCheckedWithAapt": true,
+  "excludedAppCryptoClassAbsentFromDex": true
 }

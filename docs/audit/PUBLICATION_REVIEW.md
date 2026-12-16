@@ -15,6 +15,7 @@ A complete pre-publication working-source snapshot is at `%USERPROFILE%/.codex/l
 | Both `GoveePackets.kt` / `LedPackets.swift` Kelvin/scene/effect/advanced/vendor builders | Excluded. Retained plaintext builders are newly composed from cited public facts; no inherited vendor lookup/effect tables remain. No claim that rewriting establishes legal clearance. |
 | `ScenesSheet.swift` and corresponding Android advanced scene logic | Removed alongside unavailable controls and effect definitions; no fake supported UI. |
 | Crypto/decompiled-table test vectors and old all-392 tests | Preserved privately, replaced with tests for published functionality. Exclusion is intentional product/provenance scope, not a disabled test workaround. |
+| Historical `CHANGELOG.md` protocol constant quote | Removed in follow-up commit; publication guard now also scans documentation for quoted protocol-secret assignments. Existing history is unchanged. |
 | Full row reproduction in `docs/audit/CATALOG_REVIEW.md` and vendor-derived protocol tables | Replaced by findings/scope documentation; no secret values or withheld datasets reproduced. |
 | APK/IPA/build output, diagnostics, private keys, decompiled APKs, local snapshot | Not staged/published. `.gitignore` and scripts/check_publication.py guard obvious artifacts/credentials and known excluded source paths. |
 
