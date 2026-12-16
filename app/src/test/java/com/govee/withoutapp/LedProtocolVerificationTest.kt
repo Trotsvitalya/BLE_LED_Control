@@ -79,7 +79,8 @@ class LedProtocolVerificationTest {
         assertEquals("H6104", GoveeDeviceCatalog.extractSku("ihoment_H6104_6968"))
         assertEquals("B7080", GoveeDeviceCatalog.extractSku("Govee_B7080_1020"))
         assertEquals("R617G", GoveeDeviceCatalog.extractSku("Govee_R617G_ABCD"))
-        assertNull(GoveeDeviceCatalog.extractSku("ELK-BLEDOM"))
+        assertEquals("ELK-BLEDOM", GoveeDeviceCatalog.extractSku("ELK-BLEDOM"))
+        assertNull(GoveeDeviceCatalog.extractSku("UnknownLamp"))
 
         for ((sku, spec) in GoveeDeviceCatalog.specs) {
             assertValid20ByteXorFrame(GoveePackets.power(true, spec), "$sku power ON")
@@ -117,15 +118,15 @@ class LedProtocolVerificationTest {
         assertEquals("h60a6", h70d2.scheme)
         assertEquals(10, h70d2.segments)
         assertEquals(
-            "33051501ff0000000000000000ff030000000021",
+            "33051501ff00000000000000ff03000000000021",
             GoveePackets.colorForSpec(255, 0, 0, h70d2).toHex()
         )
 
-        // H6104 (legacy_02, 20..254 brightness)
+        // H6104 (legacy_02, 1..255 brightness) & H6105 (legacy_02, 20..254 brightness)
         val h6104 = GoveeDeviceCatalog.specFor("ihoment_H6104_6968")
         assertEquals("legacy_02", h6104.scheme)
         assertEquals(
-            "330502ff000000000000000000000000000000ca",
+            "330502ff000000000000000000000000000000cb",
             GoveePackets.colorForSpec(255, 0, 0, h6104).toHex()
         )
         val h6104Cct = GoveePackets.colorTempForSpec(2000, h6104)
@@ -133,9 +134,11 @@ class LedProtocolVerificationTest {
         assertEquals(0xFF, h6104Cct[7].toInt() and 0xFF)
         assertEquals(0x8D, h6104Cct[8].toInt() and 0xFF)
         assertEquals(0x0B, h6104Cct[9].toInt() and 0xFF)
+        assertEquals(255, GoveePackets.brightness(100, h6104)[2].toInt() and 0xFF)
 
-        val briMin = GoveePackets.brightness(1, h6104)
-        val briMax = GoveePackets.brightness(100, h6104)
+        val h6105 = GoveeDeviceCatalog.specFor("Govee_H6105_1234")
+        val briMin = GoveePackets.brightness(1, h6105)
+        val briMax = GoveePackets.brightness(100, h6105)
         assertEquals(20, briMin[2].toInt() and 0xFF)
         assertEquals(254, briMax[2].toInt() and 0xFF)
 
