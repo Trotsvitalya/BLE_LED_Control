@@ -2,10 +2,12 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var ble = BleLedManager()
+    @ObservedObject private var l10n = LocalizationManager.shared
     @State private var lastRgbMap: [UUID: RgbColor] = [:]
     @State private var lastModeMap: [UUID: Int] = [:]
     @State private var colorPickerDevice: LedDeviceItem?
     @State private var scenesDevice: LedDeviceItem?
+    @State private var showLanguageSheet: Bool = false
 
     var body: some View {
         ZStack {
@@ -41,10 +43,9 @@ struct ContentView: View {
                                         ble.enqueuePackets(device: device, packets: [LedPackets.brightness(percent: pct, spec: device.spec, lastRgb: lastRgb)])
                                     },
                                     onColorTemp: { kelvin in
-                                        ble.enqueuePackets(device: device, packets: [
-                                            LedPackets.power(on: true, spec: device.spec),
-                                            LedPackets.colorTempForSpec(kelvin: kelvin, spec: device.spec)
-                                        ])
+                                        let pkts = [LedPackets.power(on: true, spec: device.spec)]
+                                            + LedPackets.colorTempFramesForSpec(kelvin: kelvin, spec: device.spec)
+                                        ble.enqueuePackets(device: device, packets: pkts)
                                     },
                                     onSpeed: { speedPct in
                                         let lastRgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
@@ -75,26 +76,50 @@ struct ContentView: View {
             )
         }
         .sheet(item: $scenesDevice) { device in
-            ScenesSheet(device: device) { modeId, packets in
+            ScenesSheet(
+                device: device,
+                lastRgb: lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
+            ) { modeId, packets in
                 if let modeId = modeId {
                     lastModeMap[device.id] = modeId
                 }
                 ble.enqueuePackets(device: device, packets: packets)
             }
         }
+        .sheet(isPresented: $showLanguageSheet) {
+            LanguagePickerSheet()
+        }
     }
 
     private var headerView: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(NSLocalizedString("app_name", comment: ""))
+                Text(l10n.tr("app_name"))
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(AppColors.textPrimary)
-                Text(NSLocalizedString("subtitle_models", comment: ""))
+                Text(l10n.tr("subtitle_models"))
                     .font(.system(size: 12))
                     .foregroundColor(AppColors.textSecondary)
+                    .lineLimit(1)
             }
             Spacer()
+            Button(action: { showLanguageSheet = true }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(l10n.currentBadge)
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .foregroundColor(AppColors.textPrimary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(AppColors.cardElevated)
+                .cornerRadius(12)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(AppColors.border, lineWidth: 1)
+                )
+            }
             Text(ble.bluetoothReady ? "BLE" : "OFF")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundColor(ble.bluetoothReady ? AppColors.accent : AppColors.danger)
@@ -111,27 +136,27 @@ struct ContentView: View {
 
     private var quickControlCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(NSLocalizedString("quick_control_all", comment: ""))
+            Text(l10n.tr("quick_control_all"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(AppColors.textSecondary)
 
             HStack(spacing: 8) {
-                quickChip(title: NSLocalizedString("btn_on", comment: ""), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
+                quickChip(title: l10n.tr("btn_on"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
                     for d in ble.devices {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: true, spec: d.spec)])
                     }
                 }
-                quickChip(title: NSLocalizedString("btn_off", comment: ""), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
+                quickChip(title: l10n.tr("btn_off"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
                     for d in ble.devices {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: false, spec: d.spec)])
                     }
                 }
-                quickChip(title: NSLocalizedString("btn_red", comment: ""), fg: AppColors.danger, bg: Color(hex: 0x261419)) {
+                quickChip(title: l10n.tr("btn_red"), fg: AppColors.danger, bg: Color(hex: 0x261419)) {
                     for d in ble.devices {
                         sendColor(device: d, rgb: RgbColor(r: 255, g: 0, b: 0))
                     }
                 }
-                quickChip(title: NSLocalizedString("btn_rainbow", comment: ""), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
+                quickChip(title: l10n.tr("btn_rainbow"), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
                     for d in ble.devices {
                         let pkts = [LedPackets.power(on: true, spec: d.spec)] + LedPackets.rainbowForSpec(d.spec)
                         ble.enqueuePackets(device: d, packets: pkts)
@@ -151,7 +176,7 @@ struct ContentView: View {
                         Image(systemName: "dot.radiowaves.left.and.right")
                             .font(.system(size: 14, weight: .bold))
                     }
-                    Text(NSLocalizedString("btn_scan", comment: ""))
+                    Text(l10n.tr("btn_scan"))
                         .font(.system(size: 15, weight: .bold))
                 }
                 .foregroundColor(AppColors.bg)
@@ -192,7 +217,7 @@ struct ContentView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 32))
                 .foregroundColor(AppColors.accent)
-            Text(NSLocalizedString("empty_hint", comment: ""))
+            Text(l10n.tr("empty_hint"))
                 .font(.system(size: 13))
                 .foregroundColor(AppColors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -225,8 +250,51 @@ struct ContentView: View {
 
     private func sendColor(device: LedDeviceItem, rgb: RgbColor) {
         lastRgbMap[device.id] = rgb
-        let colorPkt = LedPackets.colorForSpec(r: rgb.r, g: rgb.g, b: rgb.b, spec: device.spec)
-        ble.enqueuePackets(device: device, packets: [LedPackets.power(on: true, spec: device.spec), colorPkt])
+        let pkts = [LedPackets.power(on: true, spec: device.spec)]
+            + LedPackets.colorFramesForSpec(r: rgb.r, g: rgb.g, b: rgb.b, spec: device.spec)
+        ble.enqueuePackets(device: device, packets: pkts)
+    }
+}
+
+private struct LanguagePickerSheet: View {
+    @ObservedObject private var l10n = LocalizationManager.shared
+    @Environment(\.presentationMode) private var presentationMode
+
+    var body: some View {
+        NavigationView {
+            List(LocalizationManager.options) { opt in
+                Button(action: {
+                    l10n.selectedCode = opt.code
+                    presentationMode.wrappedValue.dismiss()
+                }) {
+                    HStack {
+                        Text(l10n.displayName(for: opt))
+                            .font(.system(size: 15, weight: opt.code == l10n.selectedCode ? .bold : .medium))
+                            .foregroundColor(AppColors.textPrimary)
+                        Spacer()
+                        if opt.code == l10n.selectedCode {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 16))
+                                .foregroundColor(AppColors.accent)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .listRowBackground(AppColors.card)
+            }
+            .listStyle(.plain)
+            .background(AppColors.bg.ignoresSafeArea())
+            .navigationTitle(l10n.tr("lang_dialog_title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(l10n.tr("cancel")) {
+                        presentationMode.wrappedValue.dismiss()
+                    }
+                    .foregroundColor(AppColors.textSecondary)
+                }
+            }
+        }
     }
 }
 
@@ -240,6 +308,7 @@ private struct DeviceCardView: View {
     let onColorTemp: (Int) -> Void
     let onSpeed: (Int) -> Void
 
+    @ObservedObject private var l10n = LocalizationManager.shared
     @State private var brightness: Double = 100
     @State private var kelvin: Double = 4000
     @State private var speed: Double = 50
@@ -293,16 +362,16 @@ private struct DeviceCardView: View {
             }
 
             HStack(spacing: 6) {
-                actionBtn(title: NSLocalizedString("btn_on", comment: ""), fg: AppColors.bg, bg: AppColors.accent) {
+                actionBtn(title: l10n.tr("btn_on"), fg: AppColors.bg, bg: AppColors.accent) {
                     onPower(true)
                 }
-                actionBtn(title: NSLocalizedString("btn_off", comment: ""), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
+                actionBtn(title: l10n.tr("btn_off"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
                     onPower(false)
                 }
-                actionBtn(title: NSLocalizedString("btn_scenes", comment: ""), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
+                actionBtn(title: l10n.tr("btn_scenes"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
                     onScenes()
                 }
-                actionBtn(title: NSLocalizedString("btn_color", comment: ""), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
+                actionBtn(title: l10n.tr("btn_color"), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
                     onColorPicker()
                 }
             }
@@ -324,11 +393,11 @@ private struct DeviceCardView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(NSLocalizedString("brightness_label", comment: ""))
+                    Text(l10n.tr("brightness_label"))
                         .font(.system(size: 12))
                         .foregroundColor(AppColors.textSecondary)
                     Spacer()
-                    Text(String(format: NSLocalizedString("bri_value_fmt", comment: ""), max(1, Int(round(brightness)))))
+                    Text(String(format: l10n.tr("bri_value_fmt"), max(1, Int(round(brightness)))))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(AppColors.accent)
                 }
@@ -344,12 +413,12 @@ private struct DeviceCardView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(NSLocalizedString("temp_label", comment: ""))
+                    Text(l10n.tr("temp_label"))
                         .font(.system(size: 12))
                         .foregroundColor(AppColors.textSecondary)
                     Spacer()
                     let snappedK = Int(round(kelvin / 100.0)) * 100
-                    Text(String(format: NSLocalizedString("temp_value_fmt", comment: ""), snappedK))
+                    Text(String(format: l10n.tr("temp_value_fmt"), snappedK))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(AppColors.textPrimary)
                 }
@@ -367,7 +436,7 @@ private struct DeviceCardView: View {
             if LedPackets.supportsSpeed(device.spec) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(NSLocalizedString("speed_label", comment: ""))
+                        Text(l10n.tr("speed_label"))
                             .font(.system(size: 12))
                             .foregroundColor(AppColors.textSecondary)
                         Spacer()

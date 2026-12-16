@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14181F"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <radialGradient id="limeGlow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#B7F300" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#B7F300" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B0D10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B7F300"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Squircle -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)" stroke="#242A34" stroke-width="6"/>
+  <circle cx="256" cy="256" r="210" fill="url(#limeGlow)"/>
+
+  <!-- Segmented RGBIC Halo Ring -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="url(#ringGrad)" stroke-width="18" stroke-linecap="round" stroke-dasharray="110 28"/>
+
+  <!-- Inner Surface Medallion -->
+  <circle cx="256" cy="256" r="114" fill="#181C22" stroke="#2B313C" stroke-width="4"/>
+
+  <!-- Stylized Bluetooth + Light Rune -->
+  <path d="M236 168 L296 220 L256 256 L296 292 L236 344 L236 168 Z" fill="none" stroke="#B7F300" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M204 220 L256 256 L204 292" fill="none" stroke="#B7F300" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- LED Accent Nodes -->
+  <circle cx="256" cy="102" r="10" fill="#B7F300"/>
+  <circle cx="410" cy="256" r="10" fill="#38BDF8"/>
+  <circle cx="256" cy="410" r="10" fill="#A855F7"/>
+  <circle cx="102" cy="256" r="10" fill="#B7F300"/>
+</svg>

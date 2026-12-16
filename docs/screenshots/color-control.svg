@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720">
+  <defs>
+    <linearGradient id="hueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF0000"/>
+      <stop offset="17%" stop-color="#FFFF00"/>
+      <stop offset="33%" stop-color="#00FF00"/>
+      <stop offset="50%" stop-color="#00FFFF"/>
+      <stop offset="67%" stop-color="#0000FF"/>
+      <stop offset="83%" stop-color="#FF00FF"/>
+      <stop offset="100%" stop-color="#FF0000"/>
+    </linearGradient>
+    <linearGradient id="satGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#00FF44"/>
+    </linearGradient>
+    <linearGradient id="valGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000"/>
+      <stop offset="100%" stop-color="#00FF44"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Phone Frame -->
+  <rect x="4" y="4" width="352" height="712" rx="40" fill="#0B0D10" stroke="#272C36" stroke-width="4"/>
+  <rect x="130" y="16" width="100" height="20" rx="10" fill="#16181D"/>
+
+  <!-- Dimmed Background Header -->
+  <g opacity="0.32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif">
+    <text x="24" y="68" fill="#F8FAFC" font-size="21" font-weight="800">BLE LED Control</text>
+    <rect x="20" y="102" width="320" height="120" rx="18" fill="#16181D"/>
+  </g>
+
+  <!-- Modal Color Sheet -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif">
+    <rect x="20" y="148" width="320" height="444" rx="22" fill="#16181D" stroke="#2B303B" stroke-width="1.5"/>
+
+    <text x="38" y="184" fill="#F8FAFC" font-size="14.5" font-weight="800">ihoment_H6104 — Color (HSV / RGB)</text>
+    <line x1="20" y1="200" x2="340" y2="200" stroke="#242830"/>
+
+    <!-- RGB / HSV Switcher -->
+    <rect x="38" y="216" width="136" height="40" rx="12" fill="#22262E"/>
+    <text x="106" y="241" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="700">RGB</text>
+
+    <rect x="186" y="216" width="136" height="40" rx="12" fill="#B7F300"/>
+    <text x="254" y="241" text-anchor="middle" fill="#0B0D10" font-size="13" font-weight="800">HSV</text>
+
+    <!-- Live Color Preview Swatch -->
+    <rect x="38" y="270" width="284" height="48" rx="11" fill="#00FF44" stroke="#242830"/>
+    <text x="38" y="338" fill="#F8FAFC" font-size="11.5" font-family="monospace">#00FF44 • RGB(0,255,68) • HSV(136°,100%,100%)</text>
+
+    <!-- Hue Bar -->
+    <text x="38" y="366" fill="#8E95A2" font-size="11.5">Hue</text>
+    <text x="322" y="366" text-anchor="end" fill="#B7F300" font-size="11.5" font-weight="700">136°</text>
+    <rect x="38" y="374" width="284" height="28" rx="4" fill="url(#hueGrad)"/>
+    <rect x="144" y="371" width="4" height="34" rx="1" fill="#F8FAFC" stroke="#111827"/>
+
+    <!-- Saturation Bar -->
+    <text x="38" y="426" fill="#8E95A2" font-size="11.5">Saturation</text>
+    <text x="322" y="426" text-anchor="end" fill="#B7F300" font-size="11.5" font-weight="700">100%</text>
+    <rect x="38" y="434" width="284" height="28" rx="4" fill="url(#satGrad)"/>
+    <rect x="316" y="431" width="4" height="34" rx="1" fill="#F8FAFC" stroke="#111827"/>
+
+    <!-- Value Bar -->
+    <text x="38" y="486" fill="#8E95A2" font-size="11.5">Value</text>
+    <text x="322" y="486" text-anchor="end" fill="#B7F300" font-size="11.5" font-weight="700">100%</text>
+    <rect x="38" y="494" width="284" height="28" rx="4" fill="url(#valGrad)"/>
+    <rect x="316" y="491" width="4" height="34" rx="1" fill="#F8FAFC" stroke="#111827"/>
+
+    <!-- Dialog Footer Actions -->
+    <line x1="20" y1="542" x2="340" y2="542" stroke="#242830"/>
+    <text x="208" y="572" text-anchor="end" fill="#8E95A2" font-size="13" font-weight="700">CANCEL</text>
+    <rect x="228" y="551" width="94" height="32" rx="10" fill="#202715" stroke="#3A491C"/>
+    <text x="275" y="572" text-anchor="middle" fill="#B7F300" font-size="13" font-weight="800">APPLY</text>
+  </g>
+</svg>

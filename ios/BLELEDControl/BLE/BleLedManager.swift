@@ -39,6 +39,7 @@ final class BleLedManager: NSObject, ObservableObject {
     private var activePeripheral: CBPeripheral?
     private var inspectedServices: [CBService] = []
     private var targetChar: CBCharacteristic?
+    private var playbulbEffectChar: CBCharacteristic?
     private var pktIndex = 0
     private var jobDone = false
     private var timeoutWork: DispatchWorkItem?
@@ -59,25 +60,30 @@ final class BleLedManager: NSObject, ObservableObject {
     private let mohuanSvcUuid = CBUUID(string: LedPackets.MOHUAN_SERVICE_UUID)
     private let lotusSvcUuid = CBUUID(string: LedPackets.LOTUS_SERVICE_UUID)
     private let ffe0SvcUuid = CBUUID(string: LedPackets.FFE0_SERVICE_UUID)
+    private let e0ffSvcUuid = CBUUID(string: LedPackets.E0FF_SERVICE_UUID)
+    private let playbulbSvcUuid = CBUUID(string: LedPackets.PLAYBULB_SERVICE_UUID)
+    private let trionesSvcUuids = LedPackets.TRIONES_SERVICE_UUIDS.map { CBUUID(string: $0) }
 
     private let nameTokens = [
         "govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60", "h1a",
+        "b708", "r14", "r16", "r17", "r2a", "r61", "r68", "r70",
         "bj_led", "mohuan",
         "elk-", "elk~", "elk_", "melk", "elbu", "led light strip",
         "shy-lampl", "byc-", "cs-fanled", "helk", "glx-", "mhrs-",
         "sxy-", "yd-bledw", "oy-rgbw", "el#", "jackyled",
         "ks03", "bledom", "hilight", "duoco", "lotus",
+        "hx6-", "hcw-", "jsy-bt5v", "azumi", "merkury", "thunderobot", "led constellation",
         "triones", "ledblue", "ledble", "dream~", "qhm-", "lednet", "happylighting",
         "zengge", "surplife", "magichue", "led_dmx", "dmx-", "idl-", "isp-", "ideal",
         "sp110e", "sp105e", "sp107e", "sp108e",
-        "sp611e", "sp601e", "sp630e", "sp511e", "sp621e", "banlanx",
-        "playbulb"
+        "sp611e", "sp601e", "sp602e", "sp608e", "sp617e", "sp620e", "sp630e", "sp511e", "sp621e", "banlanx",
+        "playbulb", "mipow"
     ]
 
     override init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
-        appendLog(NSLocalizedString("status_ready", comment: ""))
+        appendLog(L10n.tr("status_ready"))
     }
 
     func appendLog(_ msg: String) {
@@ -91,7 +97,7 @@ final class BleLedManager: NSObject, ObservableObject {
 
     func startScan(durationSec: Double = 6.0) {
         guard central.state == .poweredOn else {
-            appendLog(NSLocalizedString("enable_bt", comment: ""))
+            appendLog(L10n.tr("enable_bt"))
             return
         }
         guard !isScanning else { return }
@@ -99,7 +105,7 @@ final class BleLedManager: NSObject, ObservableObject {
         foundMap.removeAll()
         devices = []
         isScanning = true
-        appendLog(String(format: NSLocalizedString("scanning_start", comment: ""), Int(durationSec)))
+        appendLog(String(format: L10n.tr("scanning_start"), Int(durationSec)))
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
 
         let work = DispatchWorkItem { [weak self] in
@@ -115,7 +121,7 @@ final class BleLedManager: NSObject, ObservableObject {
         guard isScanning else { return }
         isScanning = false
         central.stopScan()
-        appendLog(String(format: NSLocalizedString("scanning_done", comment: ""), foundMap.count))
+        appendLog(String(format: L10n.tr("scanning_done"), foundMap.count))
     }
 
     func enqueuePackets(device: LedDeviceItem, packets: [Data]) {
@@ -151,7 +157,7 @@ final class BleLedManager: NSObject, ObservableObject {
 
     private func connectAndSend(job: WriteJob, attempt: Int) {
         guard central.state == .poweredOn else {
-            appendLog(NSLocalizedString("enable_bt", comment: ""))
+            appendLog(L10n.tr("enable_bt"))
             busy = false
             processNext()
             return
@@ -162,6 +168,7 @@ final class BleLedManager: NSObject, ObservableObject {
         pktIndex = 0
         inspectedServices = []
         targetChar = nil
+        playbulbEffectChar = nil
         jobDone = false
         isGoveeChannel = false
         encrypted = false
@@ -174,8 +181,8 @@ final class BleLedManager: NSObject, ObservableObject {
         handshakeFallback?.cancel()
         handshakeFallback = nil
 
-        let label = attempt == 1 ? "" : String(format: NSLocalizedString("attempt_fmt", comment: ""), attempt)
-        appendLog(String(format: NSLocalizedString("connecting_fmt", comment: ""), job.device.name, label))
+        let label = attempt == 1 ? "" : String(format: L10n.tr("attempt_fmt"), attempt)
+        appendLog(String(format: L10n.tr("connecting_fmt"), job.device.name, label))
 
         let p = job.device.peripheral
         activePeripheral = p
@@ -190,12 +197,12 @@ final class BleLedManager: NSObject, ObservableObject {
             self.central.cancelPeripheralConnection(p)
             self.lastDisconnectAt[job.device.id] = Date().timeIntervalSince1970
             if attempt < 3 {
-                self.appendLog(String(format: NSLocalizedString("timeout_retry", comment: ""), job.device.name))
+                self.appendLog(String(format: L10n.tr("timeout_retry"), job.device.name))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
                     self.connectAndSend(job: job, attempt: attempt + 1)
                 }
             } else {
-                self.appendLog(String(format: NSLocalizedString("timeout_failed", comment: ""), job.device.name))
+                self.appendLog(String(format: L10n.tr("timeout_failed"), job.device.name))
                 self.busy = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     self.processNext()
@@ -219,7 +226,7 @@ final class BleLedManager: NSObject, ObservableObject {
         lastDisconnectAt[peripheral.identifier] = Date().timeIntervalSince1970
 
         if retryable, let job = currentJob, currentAttempt < 3 {
-            appendLog(String(format: NSLocalizedString("retry_status_fmt", comment: ""), job.device.name, statusCode, currentAttempt + 1))
+            appendLog(String(format: L10n.tr("retry_status_fmt"), job.device.name, statusCode, currentAttempt + 1))
             let nextAttempt = currentAttempt + 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) { [weak self] in
                 self?.connectAndSend(job: job, attempt: nextAttempt)
@@ -234,7 +241,7 @@ final class BleLedManager: NSObject, ObservableObject {
 
     private func sendNextPacket(peripheral: CBPeripheral) {
         guard !jobDone, phase == 3 else { return }
-        guard let job = currentJob, let ch = targetChar else {
+        guard let job = currentJob, let baseChar = targetChar else {
             finishConnection(peripheral: peripheral)
             return
         }
@@ -249,7 +256,7 @@ final class BleLedManager: NSObject, ObservableObject {
                 } else {
                     tag = ""
                 }
-                self.appendLog(String(format: NSLocalizedString("ok_packets", comment: ""), job.device.name, job.packets.count) + tag)
+                self.appendLog(String(format: L10n.tr("ok_packets"), job.device.name, job.packets.count) + tag)
                 self.finishConnection(peripheral: peripheral)
             }
             return
@@ -264,7 +271,14 @@ final class BleLedManager: NSObject, ObservableObject {
             data = plain
         }
 
-        let writeType = writeTypeFor(ch)
+        let ch: CBCharacteristic
+        if job.device.spec.scheme == "playbulb", data.count == 8, let fxChar = playbulbEffectChar {
+            ch = fxChar
+        } else {
+            ch = baseChar
+        }
+
+        let writeType = writeTypeFor(ch, scheme: job.device.spec.scheme)
         peripheral.writeValue(data, for: ch, type: writeType)
         if writeType == .withoutResponse {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
@@ -273,8 +287,11 @@ final class BleLedManager: NSObject, ObservableObject {
         }
     }
 
-    private func writeTypeFor(_ ch: CBCharacteristic) -> CBCharacteristicWriteType {
-        if isGoveeChannel && ch.properties.contains(.writeWithoutResponse) {
+    private func writeTypeFor(_ ch: CBCharacteristic, scheme: String = "") -> CBCharacteristicWriteType {
+        let preferNoResp = isGoveeChannel || [
+            "mohuan", "mohuan_m", "banlanx", "banlanx601", "banlanx60x", "banlanx630", "sp110e"
+        ].contains(scheme)
+        if preferNoResp && ch.properties.contains(.writeWithoutResponse) {
             return .withoutResponse
         }
         return ch.properties.contains(.write) ? .withResponse : .withoutResponse
@@ -365,7 +382,7 @@ final class BleLedManager: NSObject, ObservableObject {
         case 3:
             if let key = sessionKey, value.count >= 20 {
                 let plain = GoveeCrypto.decrypt(value, key: key)
-                if plain[0] == 0x33 {
+                if plain[0] == 0x33 || plain[0] == 0xA3 {
                     ackReceived = true
                 }
             }
@@ -383,7 +400,7 @@ extension BleLedManager: CBCentralManagerDelegate {
                 startScan()
             }
         } else {
-            appendLog(NSLocalizedString("enable_bt", comment: ""))
+            appendLog(L10n.tr("enable_bt"))
         }
     }
 
@@ -416,6 +433,9 @@ extension BleLedManager: CBCentralManagerDelegate {
             || svcUuids.contains(mohuanSvcUuid)
             || svcUuids.contains(lotusSvcUuid)
             || svcUuids.contains(ffe0SvcUuid)
+            || svcUuids.contains(e0ffSvcUuid)
+            || svcUuids.contains(playbulbSvcUuid)
+            || svcUuids.contains(where: { trionesSvcUuids.contains($0) })
 
         let nameMatch = nameTokens.contains { low.contains($0) }
         guard hasGoveeMfg || hasKnownUuid || nameMatch else { return }
@@ -455,7 +475,7 @@ extension BleLedManager: CBCentralManagerDelegate {
             finishConnection(peripheral: peripheral, retryable: true, statusCode: err.code)
         } else if let job = currentJob {
             let code = (error as NSError?)?.code ?? 0
-            appendLog(String(format: NSLocalizedString("disconnected_fmt", comment: ""), job.device.name, code))
+            appendLog(String(format: L10n.tr("disconnected_fmt"), job.device.name, code))
             finishConnection(peripheral: peripheral)
         }
     }
@@ -465,7 +485,7 @@ extension BleLedManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard !jobDone else { return }
         if let err = error as NSError?, let job = currentJob {
-            appendLog(String(format: NSLocalizedString("services_err_fmt", comment: ""), job.device.name, err.code))
+            appendLog(String(format: L10n.tr("services_err_fmt"), job.device.name, err.code))
             finishConnection(peripheral: peripheral, retryable: true, statusCode: err.code)
             return
         }
@@ -493,7 +513,9 @@ extension BleLedManager: CBPeripheralDelegate {
 
         if job.device.spec.scheme == "playbulb" {
             let uuid = CBUUID(string: LedPackets.PLAYBULB_WRITE_UUID)
+            let fxUuid = CBUUID(string: LedPackets.PLAYBULB_EFFECT_UUID)
             ch = allChars.first { $0.uuid == uuid }
+            playbulbEffectChar = allChars.first { $0.uuid == fxUuid }
         }
         if ch == nil && job.device.spec.scheme == "triones" {
             for u in LedPackets.TRIONES_WRITE_UUIDS {
@@ -504,7 +526,7 @@ extension BleLedManager: CBPeripheralDelegate {
                 }
             }
         }
-        if ch == nil && job.device.spec.scheme == "mohuan" {
+        if ch == nil && ["mohuan", "mohuan_m"].contains(job.device.spec.scheme) {
             let ee01 = CBUUID(string: LedPackets.MOHUAN_WRITE_UUID)
             ch = allChars.first { $0.uuid == ee01 }
                 ?? servicesToScan.first(where: { $0.uuid == mohuanSvcUuid })?.characteristics?.first(where: {
@@ -526,7 +548,7 @@ extension BleLedManager: CBPeripheralDelegate {
             let allDiscovered = servicesToScan.allSatisfy { $0.characteristics != nil }
             if allDiscovered {
                 let svcs = (peripheral.services ?? []).map { $0.uuid.uuidString }.joined(separator: ",")
-                appendLog("\(String(format: NSLocalizedString("char_not_found", comment: ""), job.device.name)) [\(svcs)]")
+                appendLog("\(String(format: L10n.tr("char_not_found"), job.device.name)) [\(svcs)]")
                 finishConnection(peripheral: peripheral)
             }
             return
@@ -574,7 +596,7 @@ extension BleLedManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         guard !jobDone, let job = currentJob else { return }
         if let err = error as NSError? {
-            appendLog(String(format: NSLocalizedString("write_status_fmt", comment: ""), job.device.name, err.code))
+            appendLog(String(format: L10n.tr("write_status_fmt"), job.device.name, err.code))
         }
         guard phase == 3 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in

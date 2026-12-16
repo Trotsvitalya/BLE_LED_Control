@@ -20,9 +20,12 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,6 +36,18 @@ class MainActivity : AppCompatActivity() {
     private val lastRgbMap = HashMap<String, Triple<Int, Int, Int>>()
     private val lastModeMap = HashMap<String, Int>()
     private lateinit var adapter: DeviceAdapter
+
+    private val languageOptions = listOf(
+        "" to "AUTO",
+        "en" to "English",
+        "uk" to "Українська",
+        "de" to "Deutsch",
+        "es" to "Español",
+        "fr" to "Français",
+        "pl" to "Polski",
+        "pt" to "Português",
+        "zh" to "中文"
+    )
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -67,6 +82,10 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        findViewById<TextView>(R.id.btnLang).apply {
+            text = currentLanguageBadge()
+            setOnClickListener { showLanguageDialog() }
+        }
         findViewById<Button>(R.id.btnScan).setOnClickListener { ensurePermsAndScan() }
         findViewById<Button>(R.id.btnAllOn).setOnClickListener {
             devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
@@ -100,10 +119,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun currentLanguageBadge(): String {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val tag = if (!appLocales.isEmpty) {
+            appLocales[0]?.language.orEmpty()
+        } else {
+            Locale.getDefault().language.orEmpty()
+        }
+        val code = when {
+            tag.startsWith("uk") -> "UK"
+            tag.startsWith("de") -> "DE"
+            tag.startsWith("es") -> "ES"
+            tag.startsWith("fr") -> "FR"
+            tag.startsWith("pl") -> "PL"
+            tag.startsWith("pt") -> "PT"
+            tag.startsWith("zh") -> "ZH"
+            else -> "EN"
+        }
+        return "🌐 $code"
+    }
+
+    private fun showLanguageDialog() {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val activeTag = if (appLocales.isEmpty) "" else appLocales[0]?.language.orEmpty()
+        val checkedIdx = languageOptions.indexOfFirst { (tag, _) ->
+            if (tag.isEmpty()) activeTag.isEmpty() else activeTag.startsWith(tag)
+        }.let { if (it >= 0) it else 0 }
+
+        val labels = languageOptions.map { (tag, nativeName) ->
+            if (tag.isEmpty()) getString(R.string.lang_system) else nativeName
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.lang_dialog_title))
+            .setSingleChoiceItems(labels, checkedIdx) { dialog, which ->
+                dialog.dismiss()
+                val chosenTag = languageOptions[which].first
+                val targetLocales = if (chosenTag.isEmpty()) {
+                    LocaleListCompat.getEmptyLocaleList()
+                } else {
+                    LocaleListCompat.forLanguageTags(chosenTag)
+                }
+                AppCompatDelegate.setApplicationLocales(targetLocales)
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
     private fun sendColor(d: GoveeDeviceItem, r: Int, g: Int, b: Int, maskOverride: Int? = null) {
         lastRgbMap[d.address] = Triple(r, g, b)
-        val colorPkt = GoveePackets.colorForSpec(r, g, b, d.spec, maskOverride)
-        ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), colorPkt))
+        val pkts = ArrayList<ByteArray>()
+        pkts.add(GoveePackets.power(true, d.spec))
+        pkts.addAll(GoveePackets.colorFramesForSpec(r, g, b, d.spec, maskOverride))
+        ble.enqueuePackets(d, pkts)
     }
 
     private fun sendRainbowOrScene(d: GoveeDeviceItem) {
@@ -117,7 +185,7 @@ class MainActivity : AppCompatActivity() {
         if (d.spec.scheme == "sp110e") {
             val names = GoveePackets.SP110E_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — SP110E ефекти")
+                .setTitle("${d.name} — SP110E")
                 .setItems(names) { _, which ->
                     val modeId = GoveePackets.SP110E_SCENES[which].second
                     lastModeMap[d.address] = modeId
@@ -135,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         if (d.spec.scheme == "triones") {
             val names = GoveePackets.TRIONES_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("${d.name} — Triones / LEDBlue сцени")
+                .setTitle("${d.name} — Triones / LEDBlue")
                 .setItems(names) { _, which ->
                     val modeId = GoveePackets.TRIONES_SCENES[which].second
                     lastModeMap[d.address] = modeId
@@ -145,6 +213,40 @@ class MainActivity : AppCompatActivity() {
                             GoveePackets.power(true, d.spec),
                             GoveePackets.trionesScene(modeId, 0x08)
                         )
+                    )
+                }
+                .show()
+            return
+        }
+        if (d.spec.scheme in setOf("banlanx", "banlanx601", "banlanx60x", "banlanx630")) {
+            val names = GoveePackets.BANLANX_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — BanlanX")
+                .setItems(names) { _, which ->
+                    val fxId = GoveePackets.BANLANX_SCENES[which].second
+                    lastModeMap[d.address] = fxId
+                    ble.enqueuePackets(
+                        d,
+                        listOf(
+                            GoveePackets.power(true, d.spec),
+                            GoveePackets.banlanxScene(fxId, d.spec)
+                        )
+                    )
+                }
+                .show()
+            return
+        }
+        if (d.spec.scheme == "playbulb") {
+            val names = GoveePackets.PLAYBULB_SCENES.map { it.first }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("${d.name} — Playbulb")
+                .setItems(names) { _, which ->
+                    val fxId = GoveePackets.PLAYBULB_SCENES[which].second
+                    lastModeMap[d.address] = fxId
+                    val (lr, lg, lb) = lastRgbMap[d.address] ?: Triple(255, 0, 0)
+                    ble.enqueuePackets(
+                        d,
+                        listOf(GoveePackets.playbulbEffect(lr, lg, lb, fxId, 0x0A))
                     )
                 }
                 .show()
@@ -193,7 +295,7 @@ class MainActivity : AppCompatActivity() {
                 .show()
             return
         }
-        if (d.spec.scheme == "lotus") {
+        if (d.spec.scheme in setOf("lotus", "lotus_wct")) {
             val isTvCamera = d.name.contains("TVLED", ignoreCase = true)
             val baseScenes = GoveePackets.LOTUS_SCENES
             val names = if (isTvCamera) {
@@ -233,7 +335,7 @@ class MainActivity : AppCompatActivity() {
                 .show()
             return
         }
-        if (d.spec.scheme == "mohuan") {
+        if (d.spec.scheme in setOf("mohuan", "mohuan_m")) {
             val names = GoveePackets.MOHUAN_SCENES.map { it.first }.toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle("${d.name} — MohuanLED")
@@ -253,14 +355,16 @@ class MainActivity : AppCompatActivity() {
         }
         if (d.spec.segments > 1 && d.spec.scheme in setOf("h60a6", "h61a8", "h3010", "h6061")) {
             val n = d.spec.segments
-            val half = n / 2
+            val maxBits = if (d.spec.scheme == "h61a8") 16 else 24
+            val clampedN = n.coerceAtMost(maxBits)
+            val half = clampedN / 2
             val mask1 = (1 shl half) - 1
-            val mask2 = ((1 shl n) - 1) xor mask1
+            val mask2 = ((1 shl clampedN) - 1) xor mask1
             val options = arrayOf(
-                "$n-сегментна Веселка",
-                "Перша половина Червона, друга Синя",
-                "Перша половина Зелена, друга Фіолетова",
-                "Тепле золото (Всі $n сегм.)"
+                "$n-seg Rainbow",
+                "Half Red / Half Blue",
+                "Half Green / Half Purple",
+                "Warm Gold (All $n seg)"
             )
             AlertDialog.Builder(this)
                 .setTitle(getString(R.string.rgbic_title, d.name, n))
@@ -269,19 +373,15 @@ class MainActivity : AppCompatActivity() {
                         0 -> sendRainbowOrScene(d)
                         1 -> ble.enqueuePackets(
                             d,
-                            listOf(
-                                GoveePackets.power(true),
-                                GoveePackets.colorForSpec(255, 0, 0, d.spec, mask1),
-                                GoveePackets.colorForSpec(0, 80, 255, d.spec, mask2)
-                            )
+                            listOf(GoveePackets.power(true, d.spec))
+                                + GoveePackets.colorFramesForSpec(255, 0, 0, d.spec, mask1)
+                                + GoveePackets.colorFramesForSpec(0, 80, 255, d.spec, mask2)
                         )
                         2 -> ble.enqueuePackets(
                             d,
-                            listOf(
-                                GoveePackets.power(true),
-                                GoveePackets.colorForSpec(0, 255, 80, d.spec, mask1),
-                                GoveePackets.colorForSpec(180, 0, 255, d.spec, mask2)
-                            )
+                            listOf(GoveePackets.power(true, d.spec))
+                                + GoveePackets.colorFramesForSpec(0, 255, 80, d.spec, mask1)
+                                + GoveePackets.colorFramesForSpec(180, 0, 255, d.spec, mask2)
                         )
                         3 -> sendColor(d, 255, 160, 20)
                     }
@@ -624,7 +724,7 @@ class MainActivity : AppCompatActivity() {
             h.imgIcon.setImageResource(if (isIcicle) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
             h.txtName.text = d.name
             val segInfo = if (d.spec.segments > 0) " • ${d.spec.segments} seg" else ""
-            h.txtMeta.text = "${d.address} • ${d.sku ?: "Govee"} (${d.spec.scheme}$segInfo)"
+            h.txtMeta.text = "${d.address} • ${d.sku ?: "LED"} (${d.spec.scheme}$segInfo)"
             h.txtRssi.text = "${d.rssi} dBm"
 
             h.btnOn.setOnClickListener { ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
@@ -667,7 +767,10 @@ class MainActivity : AppCompatActivity() {
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
                     val k = 2000 + sb.progress * 100
-                    ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec), GoveePackets.colorTempForSpec(k, d.spec)))
+                    ble.enqueuePackets(
+                        d,
+                        listOf(GoveePackets.power(true, d.spec)) + GoveePackets.colorTempFramesForSpec(k, d.spec)
+                    )
                 }
             })
 

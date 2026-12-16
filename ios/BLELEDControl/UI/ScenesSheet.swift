@@ -9,22 +9,26 @@ struct SceneOption: Identifiable {
 
 struct ScenesSheet: View {
     let device: LedDeviceItem
+    let lastRgb: RgbColor
     let onSelect: (_ modeId: Int?, _ packets: [Data]) -> Void
 
+    @ObservedObject private var l10n = LocalizationManager.shared
     @Environment(\.presentationMode) private var presentationMode
 
     private var sheetTitle: String {
         switch device.spec.scheme {
         case "sp110e": return "\(device.name) — SP110E"
         case "triones": return "\(device.name) — Triones / LEDBlue"
+        case "banlanx", "banlanx601", "banlanx60x", "banlanx630": return "\(device.name) — BanlanX"
+        case "playbulb": return "\(device.name) — Playbulb"
         case "melk": return "\(device.name) — Symphony (MELK)"
-        case "lotus": return "\(device.name) — LotusLamp X"
-        case "mohuan": return "\(device.name) — MohuanLED"
+        case "lotus", "lotus_wct": return "\(device.name) — LotusLamp X"
+        case "mohuan", "mohuan_m": return "\(device.name) — MohuanLED"
         default:
             if device.spec.segments > 1 && ["h60a6", "h61a8", "h3010", "h6061"].contains(device.spec.scheme) {
-                return String(format: NSLocalizedString("rgbic_title", comment: ""), device.name, device.spec.segments)
+                return String(format: l10n.tr("rgbic_title"), device.name, device.spec.segments)
             }
-            return String(format: NSLocalizedString("scenes_title", comment: ""), device.name)
+            return String(format: l10n.tr("scenes_title"), device.name)
         }
     }
 
@@ -47,6 +51,22 @@ struct ScenesSheet: View {
                     packets: [LedPackets.power(on: true, spec: spec), LedPackets.trionesScene(modeId: modeId, speed: 0x08)]
                 )
             }
+        case "banlanx", "banlanx601", "banlanx60x", "banlanx630":
+            return LedPackets.BANLANX_SCENES.map { name, effectId in
+                SceneOption(
+                    title: name,
+                    modeId: effectId,
+                    packets: [LedPackets.power(on: true, spec: spec), LedPackets.banlanxScene(effectId: effectId, spec: spec)]
+                )
+            }
+        case "playbulb":
+            return LedPackets.PLAYBULB_SCENES.map { name, effectId in
+                SceneOption(
+                    title: name,
+                    modeId: effectId,
+                    packets: [LedPackets.playbulbEffect(r: lastRgb.r, g: lastRgb.g, b: lastRgb.b, effect: effectId, speed: 0x0A)]
+                )
+            }
         case "melk":
             var list: [SceneOption] = LedPackets.MELK_MODES.map { name, modeId in
                 SceneOption(
@@ -66,7 +86,7 @@ struct ScenesSheet: View {
                 list += tvCameraOptions(spec: spec)
             }
             return list
-        case "lotus":
+        case "lotus", "lotus_wct":
             var list: [SceneOption] = LedPackets.LOTUS_SCENES.map { name, modeId in
                 SceneOption(
                     title: name,
@@ -78,7 +98,7 @@ struct ScenesSheet: View {
                 list += tvCameraOptions(spec: spec)
             }
             return list
-        case "mohuan":
+        case "mohuan", "mohuan_m":
             return LedPackets.MOHUAN_SCENES.map { name, modeId in
                 SceneOption(
                     title: name,
@@ -89,9 +109,11 @@ struct ScenesSheet: View {
         default:
             if spec.segments > 1 && ["h60a6", "h61a8", "h3010", "h6061"].contains(spec.scheme) {
                 let n = spec.segments
-                let half = n / 2
+                let maxBits = spec.scheme == "h61a8" ? 16 : 24
+                let clampedN = min(n, maxBits)
+                let half = clampedN / 2
                 let mask1 = (1 << half) - 1
-                let mask2 = ((1 << n) - 1) ^ mask1
+                let mask2 = ((1 << clampedN) - 1) ^ mask1
                 return [
                     SceneOption(
                         title: "\(n)-seg Rainbow",
@@ -101,28 +123,22 @@ struct ScenesSheet: View {
                     SceneOption(
                         title: "Half Red / Half Blue",
                         modeId: nil,
-                        packets: [
-                            LedPackets.power(on: true),
-                            LedPackets.colorForSpec(r: 255, g: 0, b: 0, spec: spec, maskOverride: mask1),
-                            LedPackets.colorForSpec(r: 0, g: 80, b: 255, spec: spec, maskOverride: mask2)
-                        ]
+                        packets: [LedPackets.power(on: true, spec: spec)]
+                            + LedPackets.colorFramesForSpec(r: 255, g: 0, b: 0, spec: spec, maskOverride: mask1)
+                            + LedPackets.colorFramesForSpec(r: 0, g: 80, b: 255, spec: spec, maskOverride: mask2)
                     ),
                     SceneOption(
                         title: "Half Green / Half Purple",
                         modeId: nil,
-                        packets: [
-                            LedPackets.power(on: true),
-                            LedPackets.colorForSpec(r: 0, g: 255, b: 80, spec: spec, maskOverride: mask1),
-                            LedPackets.colorForSpec(r: 180, g: 0, b: 255, spec: spec, maskOverride: mask2)
-                        ]
+                        packets: [LedPackets.power(on: true, spec: spec)]
+                            + LedPackets.colorFramesForSpec(r: 0, g: 255, b: 80, spec: spec, maskOverride: mask1)
+                            + LedPackets.colorFramesForSpec(r: 180, g: 0, b: 255, spec: spec, maskOverride: mask2)
                     ),
                     SceneOption(
                         title: "Warm Gold (All \(n) seg)",
                         modeId: nil,
-                        packets: [
-                            LedPackets.power(on: true, spec: spec),
-                            LedPackets.colorForSpec(r: 255, g: 160, b: 20, spec: spec)
-                        ]
+                        packets: [LedPackets.power(on: true, spec: spec)]
+                            + LedPackets.colorFramesForSpec(r: 255, g: 160, b: 20, spec: spec)
                     )
                 ]
             }
@@ -193,7 +209,7 @@ struct ScenesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("cancel", comment: "")) {
+                    Button(l10n.tr("cancel")) {
                         presentationMode.wrappedValue.dismiss()
                     }
                     .foregroundColor(AppColors.textSecondary)

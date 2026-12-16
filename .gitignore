@@ -13,3 +13,8 @@
 *.aab
 *.dex
 *.class
+*.ipa
+*.log
+/ios/build/
+/ios/Payload/
+/ios/BLELEDControl.xcodeproj/

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="bannerBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0D10"/>
+      <stop offset="55%" stop-color="#12161D"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <radialGradient id="heroGlow" cx="18%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#B7F300" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#B7F300" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0B0D10" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rightGlow" cx="88%" cy="28%" r="40%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0B0D10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rgbicStrip" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B7F300"/>
+      <stop offset="28%" stop-color="#22C55E"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="80%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+    <linearGradient id="iconRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B7F300"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="26" fill="url(#bannerBg)"/>
+  <rect width="1200" height="320" rx="26" fill="url(#heroGlow)"/>
+  <rect width="1200" height="320" rx="26" fill="url(#rightGlow)"/>
+  <rect x="2" y="2" width="1196" height="316" rx="25" fill="none" stroke="#242933" stroke-width="2"/>
+
+  <!-- Top LED Strip Bar -->
+  <rect x="64" y="0" width="1072" height="4" rx="2" fill="url(#rgbicStrip)" opacity="0.9"/>
+
+  <!-- Logo Emblem -->
+  <g transform="translate(88, 66)">
+    <rect x="0" y="0" width="188" height="188" rx="44" fill="#181C22" stroke="#2A303C" stroke-width="2.5"/>
+    <circle cx="94" cy="94" r="64" fill="none" stroke="url(#iconRing)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="48 13"/>
+    <circle cx="94" cy="94" r="46" fill="#0F1318" stroke="#252B36" stroke-width="2"/>
+    <path d="M86 58 L112 80 L94 94 L112 108 L86 130 L86 58 Z" fill="none" stroke="#B7F300" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M72 80 L94 94 L72 108" fill="none" stroke="#B7F300" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+
+  <!-- Brand Typography -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+    <!-- Principles Pill -->
+    <rect x="316" y="68" width="248" height="30" rx="15" fill="#1D2413" stroke="#3A491C" stroke-width="1.2"/>
+    <circle cx="334" cy="83" r="4.5" fill="#B7F300"/>
+    <text x="348" y="88" fill="#B7F300" font-size="12.5" font-weight="700" letter-spacing="0.8">LOCAL • PRIVATE • OPEN SOURCE</text>
+
+    <!-- Title -->
+    <text x="314" y="154" fill="#F5F5F5" font-size="54" font-weight="800" letter-spacing="-1.2">BLE LED Control</text>
+
+    <!-- Slogan -->
+    <text x="316" y="194" fill="#B7F300" font-size="23" font-weight="700">Your lights. Your control.</text>
+    <text x="316" y="226" fill="#94A3B8" font-size="16" font-weight="400">Universal Bluetooth Low Energy lighting controller — zero cloud, zero accounts, zero vendor lock-in.</text>
+
+    <!-- Ecosystem Chips -->
+    <g transform="translate(316, 246)" font-size="12" font-weight="600" fill="#CBD5E1">
+      <rect x="0" y="0" width="94" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="47" y="17" text-anchor="middle">Govee (392)</text>
+
+      <rect x="104" y="0" width="106" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="157" y="17" text-anchor="middle">LotusLamp X</text>
+
+      <rect x="220" y="0" width="116" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="278" y="17" text-anchor="middle">MELK Symphony</text>
+
+      <rect x="346" y="0" width="96" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="394" y="17" text-anchor="middle">MohuanLED</text>
+
+      <rect x="452" y="0" width="76" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="490" y="17" text-anchor="middle">Triones</text>
+
+      <rect x="538" y="0" width="132" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="604" y="17" text-anchor="middle">SP1xx • BanlanX</text>
+
+      <rect x="680" y="0" width="82" height="26" rx="8" fill="#181C22" stroke="#272D38"/>
+      <text x="721" y="17" text-anchor="middle">Playbulb</text>
+    </g>
+  </g>
+</svg>

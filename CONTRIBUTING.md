@@ -1,13 +1,37 @@
 # Contributing to BLE LED Control
 
-Contributions are welcome! To add support for a new BLE LED controller:
+Thank you for helping build an open, privacy-first Bluetooth lighting controller! Please keep all code, comments, commit messages, issues, and pull requests in **English** so the international community can collaborate easily.
 
-1. **Identify the device** — record its advertised BLE device name prefix, Service UUID, and Write/Notify Characteristic UUIDs (e.g., via nRF Connect).
-2. **Verify the packet format** — capture or document exact byte payloads for Power ON/OFF, RGB color, Brightness, White/CCT, Speed, and Scenes.
-3. **Update the codebase**:
-   - Add the prefix & `GoveeModelSpec(scheme, segments, brightnessMax)` in `app/src/main/java/com/govee/withoutapp/GoveeDeviceCatalog.kt`.
-   - Implement packet builders in `app/src/main/java/com/govee/withoutapp/GoveePackets.kt`.
-   - Register scan filters and GATT characteristic lookup in `app/src/main/java/com/govee/withoutapp/GoveeBleManager.kt`.
-   - Add scene dialogs in `app/src/main/java/com/govee/withoutapp/MainActivity.kt` if the controller has built-in effects.
-4. **Keep localization in sync** — add any new UI strings to `res/values/strings.xml` (English) and all translated `values-*/strings.xml` files.
-5. **Test locally or via GitHub Actions** (`gradle assembleDebug --no-daemon`) before opening a Pull Request.
+---
+
+## Adding Support for a New BLE LED Controller
+
+1. **Inspect GATT Services & Characteristics**
+   - Record the advertised BLE device name prefix, Manufacturer Specific Data (if any), Service UUID, and Write / Notify Characteristic UUIDs (e.g. using *nRF Connect*).
+   - Document the wire specification in [`docs/protocols/`](docs/protocols/README.md) and update [`docs/SUPPORTED_DEVICES.md`](docs/SUPPORTED_DEVICES.md).
+
+2. **Implement Packet Builders & Catalog Routing**
+   - **Android:** Update [`GoveeDeviceCatalog.kt`](app/src/main/java/com/govee/withoutapp/GoveeDeviceCatalog.kt), [`GoveePackets.kt`](app/src/main/java/com/govee/withoutapp/GoveePackets.kt), [`GoveeBleManager.kt`](app/src/main/java/com/govee/withoutapp/GoveeBleManager.kt), and scene picker dialogs in [`MainActivity.kt`](app/src/main/java/com/govee/withoutapp/MainActivity.kt).
+   - **iOS 15+ (if applicable):** Mirror the catalog entry and packet builders in [`DeviceCatalog.swift`](ios/BLELEDControl/Models/DeviceCatalog.swift), [`LedPackets.swift`](ios/BLELEDControl/Protocols/LedPackets.swift), and [`BleLedManager.swift`](ios/BLELEDControl/BLE/BleLedManager.swift).
+
+3. **Add Automated Protocol Unit Tests**
+   - Add wire-level hex assertions for Power, Brightness, RGB, CCT, Speed, and Scenes in [`LedProtocolVerificationTest.kt`](app/src/test/java/com/govee/withoutapp/LedProtocolVerificationTest.kt).
+
+4. **Keep Localization in Sync**
+   - Whenever adding UI labels, update `app/src/main/res/values/strings.xml`, `values-en/strings.xml`, all translated `values-*/strings.xml` files, and `ios/BLELEDControl/Resources/*.lproj/Localizable.strings`.
+
+---
+
+## Running Tests & Building Locally
+
+Requirements: **JDK 17+** and **Android SDK API 34**.
+
+```bash
+./gradlew testDebugUnitTest assembleDebug --no-daemon
+```
+
+---
+
+## Community Standards
+
+By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md) and [Responsible BLE Use Policy](SECURITY.md).

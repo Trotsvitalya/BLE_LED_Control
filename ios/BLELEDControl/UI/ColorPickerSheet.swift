@@ -5,6 +5,7 @@ struct ColorPickerSheet: View {
     let initialRgb: RgbColor
     let onApply: (RgbColor) -> Void
 
+    @ObservedObject private var l10n = LocalizationManager.shared
     @Environment(\.presentationMode) private var presentationMode
     @State private var isHsv: Bool = true
     @State private var r: Double
@@ -87,7 +88,7 @@ struct ColorPickerSheet: View {
 
                     if isHsv {
                         sliderBlock(
-                            label: NSLocalizedString("hue_label", comment: ""),
+                            label: l10n.tr("hue_label"),
                             valueText: "\(Int(round(h)))°",
                             value: Binding(
                                 get: { h },
@@ -100,7 +101,7 @@ struct ColorPickerSheet: View {
                         let satStart = Color(rgb: LedPackets.hsvToRgb(h: h, s: 0, v: v / 100.0))
                         let satEnd = Color(rgb: LedPackets.hsvToRgb(h: h, s: 1, v: v / 100.0))
                         sliderBlock(
-                            label: NSLocalizedString("sat_label", comment: ""),
+                            label: l10n.tr("sat_label"),
                             valueText: "\(Int(round(s)))%",
                             value: Binding(
                                 get: { s },
@@ -112,7 +113,7 @@ struct ColorPickerSheet: View {
 
                         let valEnd = Color(rgb: LedPackets.hsvToRgb(h: h, s: s / 100.0, v: 1))
                         sliderBlock(
-                            label: NSLocalizedString("val_label", comment: ""),
+                            label: l10n.tr("val_label"),
                             valueText: "\(Int(round(v)))%",
                             value: Binding(
                                 get: { v },
@@ -157,17 +158,17 @@ struct ColorPickerSheet: View {
                 .padding(20)
             }
             .background(AppColors.card.ignoresSafeArea())
-            .navigationTitle(String(format: NSLocalizedString("color_dialog_title", comment: ""), device.name))
+            .navigationTitle(String(format: l10n.tr("color_dialog_title"), device.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("cancel", comment: "")) {
+                    Button(l10n.tr("cancel")) {
                         presentationMode.wrappedValue.dismiss()
                     }
                     .foregroundColor(AppColors.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("apply", comment: "")) {
+                    Button(l10n.tr("apply")) {
                         onApply(currentRgb)
                         presentationMode.wrappedValue.dismiss()
                     }

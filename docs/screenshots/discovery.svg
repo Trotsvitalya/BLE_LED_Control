@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720">
+  <defs>
+    <linearGradient id="briGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1F242D"/>
+      <stop offset="100%" stop-color="#B7F300"/>
+    </linearGradient>
+    <linearGradient id="cctGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF9E3D"/>
+      <stop offset="50%" stop-color="#FFF5E4"/>
+      <stop offset="100%" stop-color="#A8D8FF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Phone Frame -->
+  <rect x="4" y="4" width="352" height="712" rx="40" fill="#0B0D10" stroke="#272C36" stroke-width="4"/>
+  <rect x="130" y="16" width="100" height="20" rx="10" fill="#16181D"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif">
+    <!-- Top Header -->
+    <text x="24" y="68" fill="#F8FAFC" font-size="21" font-weight="800">BLE LED Control</text>
+    <text x="24" y="86" fill="#8E95A2" font-size="10.5">Govee • Mohuan • Lotus • Triones • SP1xx</text>
+
+    <rect x="244" y="52" width="46" height="26" rx="12" fill="#202715" stroke="#3A491C"/>
+    <text x="267" y="69" text-anchor="middle" fill="#F8FAFC" font-size="10.5" font-weight="700">EN</text>
+
+    <rect x="296" y="52" width="42" height="26" rx="12" fill="#202715" stroke="#3A491C"/>
+    <text x="317" y="69" text-anchor="middle" fill="#B7F300" font-size="10.5" font-weight="800">BLE</text>
+
+    <!-- Quick Control Card -->
+    <rect x="20" y="102" width="320" height="132" rx="18" fill="#16181D" stroke="#242830"/>
+    <text x="34" y="124" fill="#8E95A2" font-size="11" font-weight="700">Quick control (all)</text>
+
+    <rect x="34" y="134" width="68" height="34" rx="10" fill="#22262E"/>
+    <text x="68" y="155" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">ON</text>
+
+    <rect x="108" y="134" width="68" height="34" rx="10" fill="#22262E"/>
+    <text x="142" y="155" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">OFF</text>
+
+    <rect x="182" y="134" width="68" height="34" rx="10" fill="#2B181C"/>
+    <text x="216" y="155" text-anchor="middle" fill="#FCA5A5" font-size="11" font-weight="700">Red</text>
+
+    <rect x="256" y="134" width="70" height="34" rx="10" fill="#202715" stroke="#3A491C"/>
+    <text x="291" y="155" text-anchor="middle" fill="#B7F300" font-size="11" font-weight="700">Rainbow</text>
+
+    <rect x="34" y="178" width="292" height="42" rx="21" fill="#B7F300"/>
+    <text x="180" y="204" text-anchor="middle" fill="#0B0D10" font-size="13.5" font-weight="800">Scan BLE</text>
+
+    <!-- Device Card 1: Govee H70D2 -->
+    <rect x="20" y="248" width="320" height="236" rx="18" fill="#16181D" stroke="#242830"/>
+    <circle cx="48" cy="278" r="18" fill="#1E2610"/>
+    <circle cx="48" cy="278" r="7" fill="#B7F300"/>
+    <text x="74" y="274" fill="#F8FAFC" font-size="13.5" font-weight="700">Govee_H70D2_7F0D</text>
+    <text x="74" y="290" fill="#8E95A2" font-size="10">C5:55:B6:1D:7F:0D • H70D2 (h60a6 • 10 seg)</text>
+    <rect x="278" y="264" width="50" height="22" rx="7" fill="#22262E"/>
+    <text x="303" y="279" text-anchor="middle" fill="#8E95A2" font-size="9.5" font-weight="700">-54 dBm</text>
+
+    <!-- Action row -->
+    <rect x="34" y="306" width="68" height="32" rx="9" fill="#B7F300"/>
+    <text x="68" y="326" text-anchor="middle" fill="#0B0D10" font-size="11" font-weight="800">ON</text>
+    <rect x="108" y="306" width="68" height="32" rx="9" fill="#22262E"/>
+    <text x="142" y="326" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">OFF</text>
+    <rect x="182" y="306" width="68" height="32" rx="9" fill="#22262E"/>
+    <text x="216" y="326" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">Scenes</text>
+    <rect x="256" y="306" width="70" height="32" rx="9" fill="#1E2610" stroke="#3A491C"/>
+    <text x="291" y="326" text-anchor="middle" fill="#B7F300" font-size="11" font-weight="700">Color</text>
+
+    <!-- 8 Swatches -->
+    <circle cx="46" cy="360" r="11" fill="#FF0000"/>
+    <circle cx="84" cy="360" r="11" fill="#FF6E00"/>
+    <circle cx="122" cy="360" r="11" fill="#FFD200"/>
+    <circle cx="160" cy="360" r="11" fill="#00FF00"/>
+    <circle cx="198" cy="360" r="11" fill="#00FFFF"/>
+    <circle cx="236" cy="360" r="11" fill="#0050FF"/>
+    <circle cx="274" cy="360" r="11" fill="#B400FF"/>
+    <circle cx="312" cy="360" r="11" fill="#FFFFFF"/>
+
+    <!-- Brightness & CCT -->
+    <text x="34" y="394" fill="#8E95A2" font-size="10.5">Brightness</text>
+    <text x="326" y="394" text-anchor="end" fill="#B7F300" font-size="10.5" font-weight="700">Bri: 85%</text>
+    <rect x="34" y="402" width="292" height="10" rx="5" fill="url(#briGrad)"/>
+    <circle cx="282" cy="407" r="7" fill="#F8FAFC" stroke="#0B0D10" stroke-width="2"/>
+
+    <text x="34" y="436" fill="#8E95A2" font-size="10.5">Temperature</text>
+    <text x="326" y="436" text-anchor="end" fill="#F8FAFC" font-size="10.5" font-weight="700">White: 4200K</text>
+    <rect x="34" y="444" width="292" height="10" rx="5" fill="url(#cctGrad)"/>
+    <circle cx="132" cy="449" r="7" fill="#F8FAFC" stroke="#0B0D10" stroke-width="2"/>
+
+    <!-- Device Card 2: ELK-BLEDOM -->
+    <rect x="20" y="496" width="320" height="134" rx="18" fill="#16181D" stroke="#242830"/>
+    <circle cx="48" cy="526" r="18" fill="#1E2610"/>
+    <circle cx="48" cy="526" r="7" fill="#38BDF8"/>
+    <text x="74" y="522" fill="#F8FAFC" font-size="13.5" font-weight="700">ELK-BLEDOM</text>
+    <text x="74" y="538" fill="#8E95A2" font-size="10">BE:58:72:09:41:1C • LED (lotus)</text>
+    <rect x="278" y="512" width="50" height="22" rx="7" fill="#22262E"/>
+    <text x="303" y="527" text-anchor="middle" fill="#8E95A2" font-size="9.5" font-weight="700">-61 dBm</text>
+
+    <rect x="34" y="554" width="68" height="32" rx="9" fill="#B7F300"/>
+    <text x="68" y="574" text-anchor="middle" fill="#0B0D10" font-size="11" font-weight="800">ON</text>
+    <rect x="108" y="554" width="68" height="32" rx="9" fill="#22262E"/>
+    <text x="142" y="574" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">OFF</text>
+    <rect x="182" y="554" width="68" height="32" rx="9" fill="#22262E"/>
+    <text x="216" y="574" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">Scenes</text>
+    <rect x="256" y="554" width="70" height="32" rx="9" fill="#1E2610" stroke="#3A491C"/>
+    <text x="291" y="574" text-anchor="middle" fill="#B7F300" font-size="11" font-weight="700">Color</text>
+
+    <text x="34" y="610" fill="#8E95A2" font-size="10.5">Effect Speed</text>
+    <text x="326" y="610" text-anchor="end" fill="#B7F300" font-size="10.5" font-weight="700">72%</text>
+
+    <!-- Bottom Log Pill -->
+    <rect x="20" y="644" width="320" height="48" rx="14" fill="#16181D" stroke="#242830"/>
+    <text x="34" y="665" fill="#B7F300" font-size="10.5" font-family="monospace">Govee_H70D2_7F0D: OK (2 pkts) [AES✓]</text>
+    <text x="34" y="681" fill="#8E95A2" font-size="10.5" font-family="monospace">Scan finished. Found: 3</text>
+  </g>
+</svg>

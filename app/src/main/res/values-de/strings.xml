@@ -39,4 +39,6 @@
     <string name="cancel">Abbrechen</string>
     <string name="scenes_title">%s — Szenen</string>
     <string name="rgbic_title">%1$s — RGBIC (%2$d Seg)</string>
+    <string name="lang_dialog_title">Sprache</string>
+    <string name="lang_system">Systemsprache</string>
 </resources>

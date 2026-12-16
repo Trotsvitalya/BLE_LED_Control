@@ -39,4 +39,6 @@
     <string name="cancel">Cancel</string>
     <string name="scenes_title">%s — Built-in Scenes</string>
     <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
+    <string name="lang_dialog_title">Interface Language</string>
+    <string name="lang_system">System Default</string>
 </resources>

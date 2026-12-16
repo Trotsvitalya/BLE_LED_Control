@@ -45,6 +45,10 @@ class GoveeBleManager(
     private val goveeSvcUuid = ParcelUuid.fromString(GoveePackets.GOVEE_SERVICE_UUID)
     private val mohuanSvcUuid = ParcelUuid.fromString(GoveePackets.MOHUAN_SERVICE_UUID)
     private val lotusSvcUuid = ParcelUuid.fromString(GoveePackets.LOTUS_SERVICE_UUID)
+    private val ffe0SvcUuid = ParcelUuid.fromString(GoveePackets.FFE0_SERVICE_UUID)
+    private val e0ffSvcUuid = ParcelUuid.fromString(GoveePackets.E0FF_SERVICE_UUID)
+    private val playbulbSvcUuid = ParcelUuid.fromString(GoveePackets.PLAYBULB_SERVICE_UUID)
+    private val trionesSvcUuids = GoveePackets.TRIONES_SERVICE_UUIDS.map { ParcelUuid.fromString(it) }
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -65,24 +69,33 @@ class GoveeBleManager(
             if (advEncrypted) {
                 cachedEncryptedMap[dev.address] = true
             }
-            val hasGoveeUuid = result.scanRecord?.serviceUuids?.contains(goveeSvcUuid) == true
-            val hasMohuanUuid = result.scanRecord?.serviceUuids?.contains(mohuanSvcUuid) == true
-            val hasLotusUuid = result.scanRecord?.serviceUuids?.contains(lotusSvcUuid) == true
+            val advUuids = result.scanRecord?.serviceUuids.orEmpty()
+            val hasKnownUuid = advUuids.any {
+                it == goveeSvcUuid ||
+                    it == mohuanSvcUuid ||
+                    it == lotusSvcUuid ||
+                    it == ffe0SvcUuid ||
+                    it == e0ffSvcUuid ||
+                    it == playbulbSvcUuid ||
+                    it in trionesSvcUuids
+            }
             val nameMatch = listOf(
                 "govee", "ihoment", "minger", "gbk_", "h70", "h61", "h60", "h1a",
+                "b708", "r14", "r16", "r17", "r2a", "r61", "r68", "r70",
                 "bj_led", "mohuan",
                 "elk-", "elk~", "elk_", "melk", "elbu", "led light strip",
                 "shy-lampl", "byc-", "cs-fanled", "helk", "glx-", "mhrs-",
                 "sxy-", "yd-bledw", "oy-rgbw", "el#", "jackyled",
                 "ks03", "bledom", "hilight", "duoco", "lotus",
+                "hx6-", "hcw-", "jsy-bt5v", "azumi", "merkury", "thunderobot", "led constellation",
                 "triones", "ledblue", "ledble", "dream~", "qhm-", "lednet", "happylighting",
                 "zengge", "surplife", "magichue", "led_dmx", "dmx-", "idl-", "isp-", "ideal",
                 "sp110e", "sp105e", "sp107e", "sp108e",
-                "sp611e", "sp601e", "sp630e", "sp511e", "sp621e", "banlanx",
-                "playbulb"
+                "sp611e", "sp601e", "sp602e", "sp608e", "sp617e", "sp620e", "sp630e", "sp511e", "sp621e", "banlanx",
+                "playbulb", "mipow"
             ).any { low.contains(it) }
 
-            if (!hasGoveeMfg && !hasGoveeUuid && !hasMohuanUuid && !hasLotusUuid && !nameMatch) return
+            if (!hasGoveeMfg && !hasKnownUuid && !nameMatch) return
 
             val sku = GoveeDeviceCatalog.extractSku(name)
             val spec = GoveeDeviceCatalog.specFor(name)
@@ -182,6 +195,7 @@ class GoveeBleManager(
         activeGatt = remote.connectGatt(context, false, object : BluetoothGattCallback() {
             private var pktIndex = 0
             private var targetChar: BluetoothGattCharacteristic? = null
+            private var playbulbEffectChar: BluetoothGattCharacteristic? = null
             private var notifyChar: BluetoothGattCharacteristic? = null
             private var isGoveeChannel = false
             private var encrypted = false
@@ -254,7 +268,9 @@ class GoveeBleManager(
                 var ch: BluetoothGattCharacteristic? = null
                 if (job.device.spec.scheme == "playbulb") {
                     val pbUuid = UUID.fromString(GoveePackets.PLAYBULB_WRITE_UUID)
+                    val pbFxUuid = UUID.fromString(GoveePackets.PLAYBULB_EFFECT_UUID)
                     ch = gatt.services.firstNotNullOfOrNull { it.getCharacteristic(pbUuid) }
+                    playbulbEffectChar = gatt.services.firstNotNullOfOrNull { it.getCharacteristic(pbFxUuid) }
                 }
                 if (ch == null && job.device.spec.scheme == "triones") {
                     for (u in GoveePackets.TRIONES_WRITE_UUIDS) {
@@ -263,7 +279,7 @@ class GoveeBleManager(
                         if (ch != null) break
                     }
                 }
-                if (ch == null && job.device.spec.scheme == "mohuan") {
+                if (ch == null && job.device.spec.scheme in setOf("mohuan", "mohuan_m")) {
                     val ee01 = UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID)
                     ch = gatt.services.firstNotNullOfOrNull { it.getCharacteristic(ee01) }
                         ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
@@ -273,9 +289,13 @@ class GoveeBleManager(
                             }
                 }
                 if (ch == null) {
+                    val ffe1Uuid = UUID.fromString(GoveePackets.FFE1_WRITE_UUID)
                     ch = goveeSvc?.getCharacteristic(UUID.fromString(GoveePackets.GOVEE_WRITE_UUID))
                         ?: gatt.getService(UUID.fromString(GoveePackets.FFE0_SERVICE_UUID))
-                            ?.getCharacteristic(UUID.fromString(GoveePackets.FFE1_WRITE_UUID))
+                            ?.getCharacteristic(ffe1Uuid)
+                        ?: gatt.getService(UUID.fromString(GoveePackets.E0FF_SERVICE_UUID))
+                            ?.getCharacteristic(ffe1Uuid)
+                        ?: gatt.services.firstNotNullOfOrNull { it.getCharacteristic(ffe1Uuid) }
                         ?: gatt.getService(UUID.fromString(GoveePackets.MOHUAN_SERVICE_UUID))
                             ?.getCharacteristic(UUID.fromString(GoveePackets.MOHUAN_WRITE_UUID))
                         ?: lotusSvc?.getCharacteristic(UUID.fromString(GoveePackets.LOTUS_WRITE_UUID))
@@ -407,7 +427,7 @@ class GoveeBleManager(
                         val key = sessionKey
                         if (key != null && value.size >= 20) {
                             val plain = GoveeCrypto.decrypt(value, key)
-                            if ((plain[0].toInt() and 0xFF) == 0x33) {
+                            if ((plain[0].toInt() and 0xFF) in setOf(0x33, 0xA3)) {
                                 ackReceived = true
                             }
                         }
@@ -443,9 +463,15 @@ class GoveeBleManager(
             private fun drainRawWrite(gatt: BluetoothGatt) {
                 if (done || writeInFlight) return
                 val next = rawWriteQueue.pollFirst() ?: return
-                val ch = targetChar ?: return finishGatt(gatt)
-                // Govee 2b11 expects Write Without Response (matching govee_ble_local response=False)
-                ch.writeType = if (isGoveeChannel && (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
+                val ch = if (job.device.spec.scheme == "playbulb" && next.size == 8 && playbulbEffectChar != null) {
+                    playbulbEffectChar!!
+                } else {
+                    targetChar ?: return finishGatt(gatt)
+                }
+                val preferNoResp = isGoveeChannel || job.device.spec.scheme in setOf(
+                    "mohuan", "mohuan_m", "banlanx", "banlanx601", "banlanx60x", "banlanx630", "sp110e"
+                )
+                ch.writeType = if (preferNoResp && (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
                     BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 } else if ((ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
                     BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT

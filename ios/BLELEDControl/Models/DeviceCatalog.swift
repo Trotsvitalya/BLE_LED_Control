@@ -4,6 +4,16 @@ struct LedModelSpec: Equatable {
     let scheme: String
     let segments: Int
     let brightnessMax: Int
+    let brightnessMin: Int
+    let powerMode: String
+
+    init(scheme: String, segments: Int, brightnessMax: Int, brightnessMin: Int = 1, powerMode: String = "switch") {
+        self.scheme = scheme
+        self.segments = segments
+        self.brightnessMax = brightnessMax
+        self.brightnessMin = brightnessMin
+        self.powerMode = powerMode
+    }
 }
 
 enum DeviceCatalog {
@@ -15,6 +25,9 @@ enum DeviceCatalog {
         "H1163": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H1167": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H1168": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
+        "H1232": LedModelSpec(scheme: "h60a6", segments: 17, brightnessMax: 100),
+        "H1252": LedModelSpec(scheme: "h60a6", segments: 17, brightnessMax: 100),
+        "H1270": LedModelSpec(scheme: "h60a6", segments: 13, brightnessMax: 100),
         "H1401": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H14A1": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H14B1": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
@@ -24,6 +37,7 @@ enum DeviceCatalog {
         "H1501": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H1630": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
         "H16C0": LedModelSpec(scheme: "h60a6", segments: 7, brightnessMax: 100),
+        "H1741": LedModelSpec(scheme: "h60a6", segments: 8, brightnessMax: 100),
         "H1A42": LedModelSpec(scheme: "h60a6", segments: 5, brightnessMax: 100),
         "H1A43": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H1A44": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
@@ -52,16 +66,16 @@ enum DeviceCatalog {
         "H3700": LedModelSpec(scheme: "h60a6", segments: 4, brightnessMax: 100),
         "H3751": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
         "H3860": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5080": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5082": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5083": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5085": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5089": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5160": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
-        "H5161": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
+        "H5080": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_outlet0"),
+        "H5082": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_all"),
+        "H5083": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_outlet0"),
+        "H5085": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_outlet0"),
+        "H5089": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "total_switch"),
+        "H5160": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_all"),
+        "H5161": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "relay_all"),
         "H6002": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6004": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6005": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6005": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H6006": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6008": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6009": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
@@ -86,7 +100,7 @@ enum DeviceCatalog {
         "H6051": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6052": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6055": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6057": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6057": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100, brightnessMin: 1, powerMode: "light_switch"),
         "H6058": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6059": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H605C": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
@@ -101,6 +115,7 @@ enum DeviceCatalog {
         "H6071": LedModelSpec(scheme: "kelvin_v9", segments: 1, brightnessMax: 100),
         "H6073": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6075": LedModelSpec(scheme: "kelvin_v9", segments: 1, brightnessMax: 100),
+        "H6076": LedModelSpec(scheme: "h60a6", segments: 7, brightnessMax: 100),
         "H6078": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6087": LedModelSpec(scheme: "h60a6", segments: 4, brightnessMax: 100),
         "H6088": LedModelSpec(scheme: "h60a6", segments: 6, brightnessMax: 100),
@@ -115,18 +130,42 @@ enum DeviceCatalog {
         "H60A4": LedModelSpec(scheme: "h60a6", segments: 11, brightnessMax: 100),
         "H60A6": LedModelSpec(scheme: "h60a6", segments: 13, brightnessMax: 100),
         "H60B1": LedModelSpec(scheme: "h60a6", segments: 3, brightnessMax: 100),
-        "H6105": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H6107": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
+        "H6104": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 255),
+        "H6105": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6107": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6109": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H610B": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
-        "H6118": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6121": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6129": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H613G": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6141": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6142": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6154": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6165": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H6166": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
+        "H6110": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6113": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6114": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6118": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H611A": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6121": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6127": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 255),
+        "H6129": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6138": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6139": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H613G": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6141": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 6),
+        "H6142": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 6),
+        "H6143": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6144": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6145": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6146": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6147": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6148": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H614B": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H614E": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6154": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 6),
+        "H6159": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H615A": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H615B": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H615C": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H615D": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H615E": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6160": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6165": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6166": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H6167": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
         "H6168": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H6169": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
@@ -134,7 +173,7 @@ enum DeviceCatalog {
         "H616C": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H616D": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H616E": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
-        "H6170": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6170": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H6172": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H6173": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H6175": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
@@ -146,17 +185,21 @@ enum DeviceCatalog {
         "H617E": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H617F": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H617G": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
-        "H6185": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H6188": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6181": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6182": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6185": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6188": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H618A": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H618C": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H618E": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H618F": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H618G": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H6192": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6194": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6195": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
-        "H6196": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
+        "H6194": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H6195": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 6),
+        "H6196": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 254, brightnessMin: 6),
+        "H6198": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H6199": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H619A": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H619B": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H619C": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
@@ -200,6 +243,7 @@ enum DeviceCatalog {
         "H6351": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
         "H6602": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H6604": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
+        "H6609": LedModelSpec(scheme: "h60a6", segments: 18, brightnessMax: 100),
         "H6630": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H6631": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H6640": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
@@ -210,6 +254,8 @@ enum DeviceCatalog {
         "H66A0": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H66A1": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H6800": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H6810": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H6811": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
         "H6840": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6841": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H6842": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
@@ -217,11 +263,12 @@ enum DeviceCatalog {
         "H6850": LedModelSpec(scheme: "h60a6", segments: 4, brightnessMax: 100),
         "H6860": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H6861": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
+        "H6870": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H6871": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H7004": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H7015": LedModelSpec(scheme: "h60a6", segments: 30, brightnessMax: 100),
         "H7016": LedModelSpec(scheme: "h60a6", segments: 30, brightnessMax: 100),
-        "H7017": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
+        "H7017": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H7020": LedModelSpec(scheme: "h60a6", segments: 30, brightnessMax: 100),
         "H7021": LedModelSpec(scheme: "h60a6", segments: 30, brightnessMax: 100),
         "H7025": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
@@ -233,6 +280,8 @@ enum DeviceCatalog {
         "H702B": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
         "H702C": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
         "H7033": LedModelSpec(scheme: "h60a6", segments: 30, brightnessMax: 100),
+        "H703A": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
+        "H703B": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
         "H7040": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
         "H7041": LedModelSpec(scheme: "h60a6", segments: 50, brightnessMax: 100),
         "H7042": LedModelSpec(scheme: "h60a6", segments: 50, brightnessMax: 100),
@@ -261,6 +310,9 @@ enum DeviceCatalog {
         "H7067": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
         "H7068": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
         "H7069": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
+        "H706A": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
+        "H706B": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
+        "H706C": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
         "H7070": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H7071": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
         "H7072": LedModelSpec(scheme: "h60a6", segments: 6, brightnessMax: 100),
@@ -283,19 +335,26 @@ enum DeviceCatalog {
         "H70A3": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
         "H70B1": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H70B2": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
+        "H70B3": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H70B4": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H70B5": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H70B6": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
         "H70B8": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
         "H70BC": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H70C1": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H70C2": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
+        "H70C4": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
+        "H70C5": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
+        "H70C7": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H70C9": LedModelSpec(scheme: "h60a6", segments: 20, brightnessMax: 100),
         "H70CB": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H70D1": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H70D2": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H70D3": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
-        "H7310": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H7312": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H7317": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
-        "H7318": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 100),
+        "H7310": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H7312": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H7317": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
+        "H7318": LedModelSpec(scheme: "legacy_02", segments: 0, brightnessMax: 254, brightnessMin: 20),
         "H800B": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H8015": LedModelSpec(scheme: "h6188", segments: 0, brightnessMax: 100),
         "H801A": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
@@ -314,15 +373,20 @@ enum DeviceCatalog {
         "H8066": LedModelSpec(scheme: "h60a6", segments: 4, brightnessMax: 100),
         "H8067": LedModelSpec(scheme: "h60a6", segments: 6, brightnessMax: 100),
         "H8069": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
+        "H806A": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
+        "H806C": LedModelSpec(scheme: "h60a6", segments: 12, brightnessMax: 100),
+        "H8076": LedModelSpec(scheme: "h60a6", segments: 7, brightnessMax: 100),
         "H808A": LedModelSpec(scheme: "h60a6", segments: 56, brightnessMax: 100),
         "H8098": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H80A1": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H80A4": LedModelSpec(scheme: "h60a6", segments: 11, brightnessMax: 100),
         "H80B5": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
+        "H80C4": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H80C5": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H80D1": LedModelSpec(scheme: "h60a6", segments: 10, brightnessMax: 100),
         "H8604": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "H8630": LedModelSpec(scheme: "h60a6", segments: 0, brightnessMax: 100),
+        "H8811": LedModelSpec(scheme: "h6006", segments: 1, brightnessMax: 100),
         "H8840": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "H8841": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "R1401": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
@@ -333,6 +397,8 @@ enum DeviceCatalog {
         "R14C2": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "R1501": LedModelSpec(scheme: "h6006", segments: 0, brightnessMax: 100),
         "R1630": LedModelSpec(scheme: "h60a6", segments: 1, brightnessMax: 100),
+        "R16D0": LedModelSpec(scheme: "h60a6", segments: 7, brightnessMax: 100),
+        "R1741": LedModelSpec(scheme: "h60a6", segments: 8, brightnessMax: 100),
         "R2A80": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "R2A81": LedModelSpec(scheme: "h60a6", segments: 14, brightnessMax: 100),
         "R617G": LedModelSpec(scheme: "h60a6", segments: 15, brightnessMax: 100),
@@ -347,14 +413,15 @@ enum DeviceCatalog {
     ]
 
     static let melkPrefixes = [
-        "MELK", "ELBU", "SHY-LAMPL", "BYC-", "SXY-", "GLX-", "HELK"
+        "MELK", "ELBU", "SHY-LAMPL", "BYC-", "SXY-", "GLX-", "HELK", "THUNDEROBOT"
     ]
 
     static let lotusPrefixes = [
         "ELK-", "ELK~", "ELK_",
-        "LED LIGHT STRIP", "CS-FANLED",
+        "LED LIGHT STRIP", "LED CONSTELLATION", "CS-FANLED",
         "MHRS-", "YD-BLEDW", "OY-RGBW", "EL#",
-        "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS"
+        "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS",
+        "HX6-", "HCW-", "JSY-BT5V", "AZUMI", "MERKURY"
     ]
 
     static let trionesPrefixes = [
@@ -364,7 +431,10 @@ enum DeviceCatalog {
     ]
 
     static let spSeriesPrefixes = ["SP110E", "SP105E", "SP107E", "SP108E"]
-    static let banlanxPrefixes = ["SP611E", "SP601E", "SP630E", "SP511E", "SP621E", "BANLANX"]
+    static let banlanxPrefixes = [
+        "SP611E", "SP617E", "SP620E", "SP621E", "SP511E",
+        "SP601E", "SP602E", "SP608E", "SP630E", "BANLANX"
+    ]
 
     static func extractSku(name: String) -> String? {
         let up = name.uppercased()
@@ -382,6 +452,7 @@ enum DeviceCatalog {
             if up.contains("BJ_LED_MHC") { return "BJ_LED_MHC" }
             if up.contains("BJ_LED_HC") { return "BJ_LED_HC" }
             if up.contains("BJ_LED_M") { return "BJ_LED_M" }
+            if up.contains("MOHUAN") { return "MOHUAN" }
             return "BJ_LED"
         }
         if melkPrefixes.contains(where: { up.hasPrefix($0) || up.contains($0) }) {
@@ -398,7 +469,7 @@ enum DeviceCatalog {
             }
             return "ELK-LED"
         }
-        if let regex = try? NSRegularExpression(pattern: "(H[0-9A-Z]{3,5})"),
+        if let regex = try? NSRegularExpression(pattern: "([BHR][0-9A-Z]{3,5})"),
            let match = regex.firstMatch(in: up, range: NSRange(up.startIndex..., in: up)),
            let range = Range(match.range(at: 1), in: up) {
             return String(up[range])
@@ -411,8 +482,11 @@ enum DeviceCatalog {
         if up.contains("PLAYBULB") {
             return LedModelSpec(scheme: "playbulb", segments: 1, brightnessMax: 100)
         }
+        if up.contains("SP601E") { return LedModelSpec(scheme: "banlanx601", segments: 1, brightnessMax: 255) }
+        if up.contains("SP602E") || up.contains("SP608E") { return LedModelSpec(scheme: "banlanx60x", segments: 1, brightnessMax: 255) }
+        if up.contains("SP630E") { return LedModelSpec(scheme: "banlanx630", segments: 1, brightnessMax: 255) }
         if banlanxPrefixes.contains(where: { up.contains($0) }) {
-            return LedModelSpec(scheme: "banlanx", segments: 1, brightnessMax: 100)
+            return LedModelSpec(scheme: "banlanx", segments: 1, brightnessMax: 255)
         }
         if spSeriesPrefixes.contains(where: { up.contains($0) }) {
             return LedModelSpec(scheme: "sp110e", segments: 1, brightnessMax: 255)
@@ -421,13 +495,15 @@ enum DeviceCatalog {
             return LedModelSpec(scheme: "triones", segments: 1, brightnessMax: 100)
         }
         if up.contains("BJ_LED") || up.contains("MOHUAN") {
-            return LedModelSpec(scheme: "mohuan", segments: 1, brightnessMax: 100)
+            let isM = up.contains("BJ_LED_M") || up.contains("MOHUAN")
+            return LedModelSpec(scheme: isM ? "mohuan_m" : "mohuan", segments: 1, brightnessMax: 100)
         }
         if melkPrefixes.contains(where: { up.hasPrefix($0) || up.contains($0) }) {
             return LedModelSpec(scheme: "melk", segments: 1, brightnessMax: 100)
         }
         if lotusPrefixes.contains(where: { up.hasPrefix($0) || up.contains($0) }) {
-            return LedModelSpec(scheme: "lotus", segments: 1, brightnessMax: 100)
+            let isWct = up.contains("WCT") || up.contains("WCB") || up.contains("CARCW")
+            return LedModelSpec(scheme: isWct ? "lotus_wct" : "lotus", segments: 1, brightnessMax: 100)
         }
         if let sku = extractSku(name: name), let spec = specs[sku] {
             return spec

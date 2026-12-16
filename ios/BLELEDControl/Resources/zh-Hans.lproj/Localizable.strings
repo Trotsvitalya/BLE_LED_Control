@@ -36,3 +36,5 @@
 "cancel" = "取消";
 "scenes_title" = "%@ — 内置场景";
 "rgbic_title" = "%@ — RGBIC (%d 段)";
+"lang_dialog_title" = "界面语言";
+"lang_system" = "跟随系统";

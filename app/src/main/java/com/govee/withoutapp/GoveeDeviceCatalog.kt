@@ -3,11 +3,13 @@ package com.govee.withoutapp
 data class GoveeModelSpec(
     val scheme: String,
     val segments: Int,
-    val brightnessMax: Int
+    val brightnessMax: Int,
+    val brightnessMin: Int = 1,
+    val powerMode: String = "switch"
 )
 
 object GoveeDeviceCatalog {
-    private val specs: Map<String, GoveeModelSpec> = hashMapOf(
+    val specs: Map<String, GoveeModelSpec> = hashMapOf(
         "B7080" to GoveeModelSpec("h60a6", 4, 100),
         "B7081" to GoveeModelSpec("h60a6", 8, 100),
         "B7082" to GoveeModelSpec("h60a6", 6, 100),
@@ -15,6 +17,9 @@ object GoveeDeviceCatalog {
         "H1163" to GoveeModelSpec("h60a6", 0, 100),
         "H1167" to GoveeModelSpec("h60a6", 0, 100),
         "H1168" to GoveeModelSpec("h60a6", 0, 100),
+        "H1232" to GoveeModelSpec("h60a6", 17, 100),
+        "H1252" to GoveeModelSpec("h60a6", 17, 100),
+        "H1270" to GoveeModelSpec("h60a6", 13, 100),
         "H1401" to GoveeModelSpec("h6006", 0, 100),
         "H14A1" to GoveeModelSpec("h6006", 0, 100),
         "H14B1" to GoveeModelSpec("h6006", 0, 100),
@@ -24,6 +29,7 @@ object GoveeDeviceCatalog {
         "H1501" to GoveeModelSpec("h6006", 0, 100),
         "H1630" to GoveeModelSpec("h60a6", 1, 100),
         "H16C0" to GoveeModelSpec("h60a6", 7, 100),
+        "H1741" to GoveeModelSpec("h60a6", 8, 100),
         "H1A42" to GoveeModelSpec("h60a6", 5, 100),
         "H1A43" to GoveeModelSpec("h60a6", 15, 100),
         "H1A44" to GoveeModelSpec("h60a6", 15, 100),
@@ -52,16 +58,16 @@ object GoveeDeviceCatalog {
         "H3700" to GoveeModelSpec("h60a6", 4, 100),
         "H3751" to GoveeModelSpec("h60a6", 1, 100),
         "H3860" to GoveeModelSpec("h60a6", 0, 100),
-        "H5080" to GoveeModelSpec("h60a6", 0, 100),
-        "H5082" to GoveeModelSpec("h60a6", 0, 100),
-        "H5083" to GoveeModelSpec("h60a6", 0, 100),
-        "H5085" to GoveeModelSpec("h60a6", 0, 100),
-        "H5089" to GoveeModelSpec("h60a6", 0, 100),
-        "H5160" to GoveeModelSpec("h60a6", 0, 100),
-        "H5161" to GoveeModelSpec("h60a6", 0, 100),
+        "H5080" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_outlet0"),
+        "H5082" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_all"),
+        "H5083" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_outlet0"),
+        "H5085" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_outlet0"),
+        "H5089" to GoveeModelSpec("h60a6", 0, 100, 1, "total_switch"),
+        "H5160" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_all"),
+        "H5161" to GoveeModelSpec("h60a6", 0, 100, 1, "relay_all"),
         "H6002" to GoveeModelSpec("h6006", 0, 100),
         "H6004" to GoveeModelSpec("h6006", 0, 100),
-        "H6005" to GoveeModelSpec("h6006", 0, 100),
+        "H6005" to GoveeModelSpec("h6006", 0, 254, 20),
         "H6006" to GoveeModelSpec("h6006", 0, 100),
         "H6008" to GoveeModelSpec("h6006", 0, 100),
         "H6009" to GoveeModelSpec("h6006", 0, 100),
@@ -86,7 +92,7 @@ object GoveeDeviceCatalog {
         "H6051" to GoveeModelSpec("h6006", 0, 100),
         "H6052" to GoveeModelSpec("h6006", 0, 100),
         "H6055" to GoveeModelSpec("h6006", 0, 100),
-        "H6057" to GoveeModelSpec("h6006", 0, 100),
+        "H6057" to GoveeModelSpec("h6006", 0, 100, 1, "light_switch"),
         "H6058" to GoveeModelSpec("h6006", 0, 100),
         "H6059" to GoveeModelSpec("h6006", 0, 100),
         "H605C" to GoveeModelSpec("h60a6", 14, 100),
@@ -101,6 +107,7 @@ object GoveeDeviceCatalog {
         "H6071" to GoveeModelSpec("kelvin_v9", 1, 100),
         "H6073" to GoveeModelSpec("h6006", 0, 100),
         "H6075" to GoveeModelSpec("kelvin_v9", 1, 100),
+        "H6076" to GoveeModelSpec("h60a6", 7, 100),
         "H6078" to GoveeModelSpec("h6006", 0, 100),
         "H6087" to GoveeModelSpec("h60a6", 4, 100),
         "H6088" to GoveeModelSpec("h60a6", 6, 100),
@@ -115,18 +122,42 @@ object GoveeDeviceCatalog {
         "H60A4" to GoveeModelSpec("h60a6", 11, 100),
         "H60A6" to GoveeModelSpec("h60a6", 13, 100),
         "H60B1" to GoveeModelSpec("h60a6", 3, 100),
-        "H6105" to GoveeModelSpec("legacy_02", 0, 100),
-        "H6107" to GoveeModelSpec("legacy_02", 0, 100),
+        "H6104" to GoveeModelSpec("legacy_02", 0, 255),
+        "H6105" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H6107" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H6109" to GoveeModelSpec("h6006", 0, 100),
         "H610B" to GoveeModelSpec("h60a6", 14, 100),
-        "H6118" to GoveeModelSpec("h6006", 0, 100),
-        "H6121" to GoveeModelSpec("h6006", 0, 100),
-        "H6129" to GoveeModelSpec("legacy_02", 0, 100),
-        "H613G" to GoveeModelSpec("h6006", 0, 100),
-        "H6141" to GoveeModelSpec("h6006", 0, 100),
-        "H6142" to GoveeModelSpec("h6006", 0, 100),
-        "H6154" to GoveeModelSpec("h6006", 0, 100),
-        "H6165" to GoveeModelSpec("legacy_02", 0, 100),
-        "H6166" to GoveeModelSpec("legacy_02", 0, 100),
+        "H6110" to GoveeModelSpec("h6006", 0, 100),
+        "H6113" to GoveeModelSpec("h6006", 0, 100),
+        "H6114" to GoveeModelSpec("h6006", 0, 100),
+        "H6118" to GoveeModelSpec("h6006", 0, 254, 20),
+        "H611A" to GoveeModelSpec("h60a6", 15, 100),
+        "H6121" to GoveeModelSpec("h6006", 0, 254, 20),
+        "H6127" to GoveeModelSpec("legacy_02", 0, 255),
+        "H6129" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H6138" to GoveeModelSpec("h6006", 0, 100),
+        "H6139" to GoveeModelSpec("h6006", 0, 100),
+        "H613G" to GoveeModelSpec("h6006", 0, 254, 20),
+        "H6141" to GoveeModelSpec("h6006", 0, 254, 6),
+        "H6142" to GoveeModelSpec("h6006", 0, 254, 6),
+        "H6143" to GoveeModelSpec("h60a6", 15, 100),
+        "H6144" to GoveeModelSpec("h60a6", 15, 100),
+        "H6145" to GoveeModelSpec("h60a6", 15, 100),
+        "H6146" to GoveeModelSpec("h60a6", 15, 100),
+        "H6147" to GoveeModelSpec("h60a6", 15, 100),
+        "H6148" to GoveeModelSpec("h6006", 0, 254, 20),
+        "H614B" to GoveeModelSpec("h6006", 0, 100),
+        "H614E" to GoveeModelSpec("h6006", 0, 100),
+        "H6154" to GoveeModelSpec("h6006", 0, 254, 6),
+        "H6159" to GoveeModelSpec("h6006", 0, 100),
+        "H615A" to GoveeModelSpec("h6006", 0, 100),
+        "H615B" to GoveeModelSpec("h6006", 0, 100),
+        "H615C" to GoveeModelSpec("h6006", 0, 100),
+        "H615D" to GoveeModelSpec("h6006", 0, 100),
+        "H615E" to GoveeModelSpec("h6006", 0, 100),
+        "H6160" to GoveeModelSpec("h6006", 0, 100),
+        "H6165" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H6166" to GoveeModelSpec("legacy_02", 0, 254, 20),
         "H6167" to GoveeModelSpec("h60a6", 12, 100),
         "H6168" to GoveeModelSpec("h60a6", 15, 100),
         "H6169" to GoveeModelSpec("h60a6", 15, 100),
@@ -134,7 +165,7 @@ object GoveeDeviceCatalog {
         "H616C" to GoveeModelSpec("h60a6", 15, 100),
         "H616D" to GoveeModelSpec("h60a6", 15, 100),
         "H616E" to GoveeModelSpec("h60a6", 15, 100),
-        "H6170" to GoveeModelSpec("h6006", 0, 100),
+        "H6170" to GoveeModelSpec("h6006", 0, 254, 20),
         "H6172" to GoveeModelSpec("h60a6", 15, 100),
         "H6173" to GoveeModelSpec("h60a6", 15, 100),
         "H6175" to GoveeModelSpec("h60a6", 10, 100),
@@ -146,17 +177,21 @@ object GoveeDeviceCatalog {
         "H617E" to GoveeModelSpec("h60a6", 15, 100),
         "H617F" to GoveeModelSpec("h60a6", 15, 100),
         "H617G" to GoveeModelSpec("h60a6", 15, 100),
-        "H6185" to GoveeModelSpec("legacy_02", 0, 100),
-        "H6188" to GoveeModelSpec("h6006", 0, 100),
+        "H6181" to GoveeModelSpec("h6006", 0, 100),
+        "H6182" to GoveeModelSpec("h6006", 0, 100),
+        "H6185" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H6188" to GoveeModelSpec("h6006", 0, 254, 20),
         "H618A" to GoveeModelSpec("h60a6", 15, 100),
         "H618C" to GoveeModelSpec("h60a6", 15, 100),
         "H618E" to GoveeModelSpec("h60a6", 15, 100),
         "H618F" to GoveeModelSpec("h60a6", 15, 100),
         "H618G" to GoveeModelSpec("h60a6", 15, 100),
         "H6192" to GoveeModelSpec("h6006", 0, 100),
-        "H6194" to GoveeModelSpec("h6006", 0, 100),
-        "H6195" to GoveeModelSpec("h6006", 0, 100),
-        "H6196" to GoveeModelSpec("h6006", 0, 100),
+        "H6194" to GoveeModelSpec("h6006", 0, 254, 20),
+        "H6195" to GoveeModelSpec("h6006", 0, 254, 6),
+        "H6196" to GoveeModelSpec("h6006", 0, 254, 6),
+        "H6198" to GoveeModelSpec("h60a6", 15, 100),
+        "H6199" to GoveeModelSpec("h60a6", 15, 100),
         "H619A" to GoveeModelSpec("h60a6", 10, 100),
         "H619B" to GoveeModelSpec("h60a6", 15, 100),
         "H619C" to GoveeModelSpec("h60a6", 15, 100),
@@ -200,6 +235,7 @@ object GoveeDeviceCatalog {
         "H6351" to GoveeModelSpec("h60a6", 1, 100),
         "H6602" to GoveeModelSpec("h60a6", 14, 100),
         "H6604" to GoveeModelSpec("h60a6", 14, 100),
+        "H6609" to GoveeModelSpec("h60a6", 18, 100),
         "H6630" to GoveeModelSpec("h60a6", 0, 100),
         "H6631" to GoveeModelSpec("h60a6", 0, 100),
         "H6640" to GoveeModelSpec("h60a6", 14, 100),
@@ -210,6 +246,8 @@ object GoveeDeviceCatalog {
         "H66A0" to GoveeModelSpec("h60a6", 14, 100),
         "H66A1" to GoveeModelSpec("h60a6", 14, 100),
         "H6800" to GoveeModelSpec("h6006", 1, 100),
+        "H6810" to GoveeModelSpec("h6006", 1, 100),
+        "H6811" to GoveeModelSpec("h6006", 1, 100),
         "H6840" to GoveeModelSpec("h6006", 0, 100),
         "H6841" to GoveeModelSpec("h6006", 0, 100),
         "H6842" to GoveeModelSpec("h6006", 0, 100),
@@ -217,11 +255,12 @@ object GoveeDeviceCatalog {
         "H6850" to GoveeModelSpec("h60a6", 4, 100),
         "H6860" to GoveeModelSpec("h60a6", 10, 100),
         "H6861" to GoveeModelSpec("h60a6", 10, 100),
+        "H6870" to GoveeModelSpec("h60a6", 10, 100),
         "H6871" to GoveeModelSpec("h60a6", 15, 100),
         "H7004" to GoveeModelSpec("h60a6", 0, 100),
         "H7015" to GoveeModelSpec("h60a6", 30, 100),
         "H7016" to GoveeModelSpec("h60a6", 30, 100),
-        "H7017" to GoveeModelSpec("h60a6", 0, 100),
+        "H7017" to GoveeModelSpec("h60a6", 0, 254, 20),
         "H7020" to GoveeModelSpec("h60a6", 30, 100),
         "H7021" to GoveeModelSpec("h60a6", 30, 100),
         "H7025" to GoveeModelSpec("h60a6", 15, 100),
@@ -233,6 +272,8 @@ object GoveeDeviceCatalog {
         "H702B" to GoveeModelSpec("h60a6", 56, 100),
         "H702C" to GoveeModelSpec("h60a6", 56, 100),
         "H7033" to GoveeModelSpec("h60a6", 30, 100),
+        "H703A" to GoveeModelSpec("h60a6", 1, 100),
+        "H703B" to GoveeModelSpec("h60a6", 1, 100),
         "H7040" to GoveeModelSpec("h6006", 1, 100),
         "H7041" to GoveeModelSpec("h60a6", 50, 100),
         "H7042" to GoveeModelSpec("h60a6", 50, 100),
@@ -261,6 +302,9 @@ object GoveeDeviceCatalog {
         "H7067" to GoveeModelSpec("h60a6", 56, 100),
         "H7068" to GoveeModelSpec("h60a6", 56, 100),
         "H7069" to GoveeModelSpec("h60a6", 56, 100),
+        "H706A" to GoveeModelSpec("h60a6", 12, 100),
+        "H706B" to GoveeModelSpec("h60a6", 12, 100),
+        "H706C" to GoveeModelSpec("h60a6", 12, 100),
         "H7070" to GoveeModelSpec("h60a6", 0, 100),
         "H7071" to GoveeModelSpec("h60a6", 0, 100),
         "H7072" to GoveeModelSpec("h60a6", 6, 100),
@@ -283,19 +327,26 @@ object GoveeDeviceCatalog {
         "H70A3" to GoveeModelSpec("h60a6", 15, 100),
         "H70B1" to GoveeModelSpec("h6006", 0, 100),
         "H70B2" to GoveeModelSpec("h60a6", 0, 100),
+        "H70B3" to GoveeModelSpec("h6006", 1, 100),
+        "H70B4" to GoveeModelSpec("h6006", 1, 100),
+        "H70B5" to GoveeModelSpec("h6006", 1, 100),
+        "H70B6" to GoveeModelSpec("h6006", 1, 100),
         "H70B8" to GoveeModelSpec("h6006", 1, 100),
         "H70BC" to GoveeModelSpec("h6006", 0, 100),
         "H70C1" to GoveeModelSpec("h60a6", 10, 100),
         "H70C2" to GoveeModelSpec("h60a6", 10, 100),
+        "H70C4" to GoveeModelSpec("h60a6", 10, 100),
+        "H70C5" to GoveeModelSpec("h60a6", 10, 100),
+        "H70C7" to GoveeModelSpec("h60a6", 10, 100),
         "H70C9" to GoveeModelSpec("h60a6", 20, 100),
         "H70CB" to GoveeModelSpec("h60a6", 10, 100),
         "H70D1" to GoveeModelSpec("h60a6", 10, 100),
         "H70D2" to GoveeModelSpec("h60a6", 10, 100),
         "H70D3" to GoveeModelSpec("h60a6", 10, 100),
-        "H7310" to GoveeModelSpec("legacy_02", 0, 100),
-        "H7312" to GoveeModelSpec("legacy_02", 0, 100),
-        "H7317" to GoveeModelSpec("legacy_02", 0, 100),
-        "H7318" to GoveeModelSpec("legacy_02", 0, 100),
+        "H7310" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H7312" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H7317" to GoveeModelSpec("legacy_02", 0, 254, 20),
+        "H7318" to GoveeModelSpec("legacy_02", 0, 254, 20),
         "H800B" to GoveeModelSpec("h6006", 0, 100),
         "H8015" to GoveeModelSpec("h6188", 0, 100),
         "H801A" to GoveeModelSpec("h6006", 0, 100),
@@ -314,15 +365,20 @@ object GoveeDeviceCatalog {
         "H8066" to GoveeModelSpec("h60a6", 4, 100),
         "H8067" to GoveeModelSpec("h60a6", 6, 100),
         "H8069" to GoveeModelSpec("h6006", 1, 100),
+        "H806A" to GoveeModelSpec("h60a6", 12, 100),
+        "H806C" to GoveeModelSpec("h60a6", 12, 100),
+        "H8076" to GoveeModelSpec("h60a6", 7, 100),
         "H808A" to GoveeModelSpec("h60a6", 56, 100),
         "H8098" to GoveeModelSpec("h60a6", 14, 100),
         "H80A1" to GoveeModelSpec("h60a6", 14, 100),
         "H80A4" to GoveeModelSpec("h60a6", 11, 100),
         "H80B5" to GoveeModelSpec("h60a6", 15, 100),
+        "H80C4" to GoveeModelSpec("h60a6", 10, 100),
         "H80C5" to GoveeModelSpec("h60a6", 10, 100),
         "H80D1" to GoveeModelSpec("h60a6", 10, 100),
         "H8604" to GoveeModelSpec("h60a6", 14, 100),
         "H8630" to GoveeModelSpec("h60a6", 0, 100),
+        "H8811" to GoveeModelSpec("h6006", 1, 100),
         "H8840" to GoveeModelSpec("h6006", 0, 100),
         "H8841" to GoveeModelSpec("h6006", 0, 100),
         "R1401" to GoveeModelSpec("h6006", 0, 100),
@@ -333,6 +389,8 @@ object GoveeDeviceCatalog {
         "R14C2" to GoveeModelSpec("h6006", 0, 100),
         "R1501" to GoveeModelSpec("h6006", 0, 100),
         "R1630" to GoveeModelSpec("h60a6", 1, 100),
+        "R16D0" to GoveeModelSpec("h60a6", 7, 100),
+        "R1741" to GoveeModelSpec("h60a6", 8, 100),
         "R2A80" to GoveeModelSpec("h60a6", 14, 100),
         "R2A81" to GoveeModelSpec("h60a6", 14, 100),
         "R617G" to GoveeModelSpec("h60a6", 15, 100),
@@ -347,14 +405,15 @@ object GoveeDeviceCatalog {
     )
 
     private val melkPrefixes = listOf(
-        "MELK", "ELBU", "SHY-LAMPL", "BYC-", "SXY-", "GLX-", "HELK"
+        "MELK", "ELBU", "SHY-LAMPL", "BYC-", "SXY-", "GLX-", "HELK", "THUNDEROBOT"
     )
 
     private val lotusPrefixes = listOf(
         "ELK-", "ELK~", "ELK_",
-        "LED LIGHT STRIP", "CS-FANLED",
+        "LED LIGHT STRIP", "LED CONSTELLATION", "CS-FANLED",
         "MHRS-", "YD-BLEDW", "OY-RGBW", "EL#",
-        "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS"
+        "JACKYLED", "KS03", "BLEDOM", "HILIGHT", "DUOCO", "LOTUS",
+        "HX6-", "HCW-", "JSY-BT5V", "AZUMI", "MERKURY"
     )
 
     private val trionesPrefixes = listOf(
@@ -364,7 +423,10 @@ object GoveeDeviceCatalog {
     )
 
     private val spSeriesPrefixes = listOf("SP110E", "SP105E", "SP107E", "SP108E")
-    private val banlanxPrefixes = listOf("SP611E", "SP601E", "SP630E", "SP511E", "SP621E", "BANLANX")
+    private val banlanxPrefixes = listOf(
+        "SP611E", "SP617E", "SP620E", "SP621E", "SP511E",
+        "SP601E", "SP602E", "SP608E", "SP630E", "BANLANX"
+    )
 
     fun extractSku(name: String): String? {
         val up = name.uppercase()
@@ -379,6 +441,7 @@ object GoveeDeviceCatalog {
                 up.contains("BJ_LED_MHC") -> "BJ_LED_MHC"
                 up.contains("BJ_LED_HC") -> "BJ_LED_HC"
                 up.contains("BJ_LED_M") -> "BJ_LED_M"
+                up.contains("MOHUAN") -> "MOHUAN"
                 else -> "BJ_LED"
             }
         }
@@ -388,7 +451,7 @@ object GoveeDeviceCatalog {
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return up.split("_", " ", "~").firstOrNull()?.take(14) ?: "ELK-LED"
         }
-        val m = Regex("(H[0-9A-Z]{3,5})").find(up)
+        val m = Regex("([BHR][0-9A-Z]{3,5})").find(up)
         return m?.groupValues?.getOrNull(1)
     }
 
@@ -397,8 +460,11 @@ object GoveeDeviceCatalog {
         if (up.contains("PLAYBULB")) {
             return GoveeModelSpec("playbulb", 1, 100)
         }
+        if (up.contains("SP601E")) return GoveeModelSpec("banlanx601", 1, 255)
+        if (up.contains("SP602E") || up.contains("SP608E")) return GoveeModelSpec("banlanx60x", 1, 255)
+        if (up.contains("SP630E")) return GoveeModelSpec("banlanx630", 1, 255)
         if (banlanxPrefixes.any { up.contains(it) }) {
-            return GoveeModelSpec("banlanx", 1, 100)
+            return GoveeModelSpec("banlanx", 1, 255)
         }
         if (spSeriesPrefixes.any { up.contains(it) }) {
             return GoveeModelSpec("sp110e", 1, 255)
@@ -407,13 +473,15 @@ object GoveeDeviceCatalog {
             return GoveeModelSpec("triones", 1, 100)
         }
         if (up.contains("BJ_LED") || up.contains("MOHUAN")) {
-            return GoveeModelSpec("mohuan", 1, 100)
+            val isM = up.contains("BJ_LED_M") || up.contains("MOHUAN")
+            return GoveeModelSpec(if (isM) "mohuan_m" else "mohuan", 1, 100)
         }
         if (melkPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return GoveeModelSpec("melk", 1, 100)
         }
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
-            return GoveeModelSpec("lotus", 1, 100)
+            val isWct = up.contains("WCT") || up.contains("WCB") || up.contains("CARCW")
+            return GoveeModelSpec(if (isWct) "lotus_wct" else "lotus", 1, 100)
         }
         val sku = extractSku(name)
         if (sku != null) {

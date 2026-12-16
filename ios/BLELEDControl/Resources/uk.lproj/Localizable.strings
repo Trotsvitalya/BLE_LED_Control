@@ -36,3 +36,5 @@
 "cancel" = "Скасувати";
 "scenes_title" = "%@ — Вбудовані сцени";
 "rgbic_title" = "%@ — RGBIC (%d сегм.)";
+"lang_dialog_title" = "Мова інтерфейсу";
+"lang_system" = "Системна за замовчуванням";

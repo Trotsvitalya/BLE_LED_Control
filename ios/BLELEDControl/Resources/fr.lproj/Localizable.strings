@@ -36,3 +36,5 @@
 "cancel" = "Annuler";
 "scenes_title" = "%@ — Scènes intégrées";
 "rgbic_title" = "%@ — RGBIC (%d seg.)";
+"lang_dialog_title" = "Langue";
+"lang_system" = "Langue du système";

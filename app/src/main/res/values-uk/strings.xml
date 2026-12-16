@@ -39,4 +39,6 @@
     <string name="cancel">Скасувати</string>
     <string name="scenes_title">%s — Вбудовані сцени</string>
     <string name="rgbic_title">%1$s — RGBIC (%2$d сегм.)</string>
+    <string name="lang_dialog_title">Мова інтерфейсу</string>
+    <string name="lang_system">Системна за замовчуванням</string>
 </resources>

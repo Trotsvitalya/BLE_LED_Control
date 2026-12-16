@@ -39,4 +39,6 @@
     <string name="cancel">取消</string>
     <string name="scenes_title">%s — 内置场景</string>
     <string name="rgbic_title">%1$s — RGBIC (%2$d 段)</string>
+    <string name="lang_dialog_title">界面语言</string>
+    <string name="lang_system">跟随系统</string>
 </resources>
