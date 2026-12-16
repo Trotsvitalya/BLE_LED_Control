@@ -349,7 +349,7 @@ class GoveeBleManager(
                     // 0 = setup, 3 = sending plaintext application frames
                     private var phase = 0
 
-                    // Serialize GATT characteristic writes so e7 step2 never collides with step1 in-flight write
+                    // Serialize plaintext characteristic writes; callbacks release the shared write gate
                     private val writeInFlight get() = writeGate.inFlight
                     private val readbackSession = ReadbackSession(job.device.sku)
                     private var writeStartedAt = 0L

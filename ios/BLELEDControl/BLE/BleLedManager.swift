@@ -76,13 +76,13 @@ final class BleLedManager: NSObject, ObservableObject {
     private var jobDone = false
     private var timeoutWork: DispatchWorkItem?
 
-    // Govee AES session state
+    // Plaintext endpoint and encryption-rejection metadata
     private var isGoveeChannel = false
     private var encrypted = false
     private var bgcHandled = false
     private var notifyChar: CBCharacteristic?
     private var bgcChar: CBCharacteristic?
-    /// 0 = setup, 1 = waiting e7 01 reply, 2 = waiting e7 02 ack, 3 = sending app frames
+    /// 0 = setup, 3 = sending plaintext frames
     private var phase = 0
     private var handshakeFallback: DispatchWorkItem?
 

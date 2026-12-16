@@ -27,6 +27,8 @@ for name in sorted(names):
     data = subprocess.check_output(["git", "show", ":" + name], cwd=root) if args.staged else path.read_bytes()
     if re.search(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{20,}|\bAKIA[0-9A-Z]{16}\b", data):
         failures.append(name + ": possible credential (value withheld)")
+    if path.suffix in {".md", ".kt", ".swift"} and re.search(rb"\bPSK\s*=\s*[\"']", data):
+        failures.append(name + ": excluded protocol constant assignment (value withheld)")
     if path.suffix in {".kt", ".swift"} and re.search(rb"javax\.crypto|import CommonCrypto|KELVIN_TINTS|MakingLife|com\.govee\.encryp", data):
         failures.append(name + ": excluded legacy crypto/vendor table signature")
 if failures:
