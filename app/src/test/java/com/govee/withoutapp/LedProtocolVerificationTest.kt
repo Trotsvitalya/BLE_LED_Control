@@ -81,6 +81,9 @@ class LedProtocolVerificationTest {
         assertEquals("R617G", GoveeDeviceCatalog.extractSku("Govee_R617G_ABCD"))
         assertEquals("ELK-BLEDOM", GoveeDeviceCatalog.extractSku("ELK-BLEDOM"))
         assertNull(GoveeDeviceCatalog.extractSku("UnknownLamp"))
+        assertNull(GoveeDeviceCatalog.extractSku("BRIGHTLIGHT"))
+        assertNull(GoveeDeviceCatalog.extractSku("prefixH6104suffix"))
+        assertEquals("H6104", GoveeDeviceCatalog.extractSku("ihoment-H6104"))
 
         for ((sku, spec) in GoveeDeviceCatalog.specs) {
             assertValid20ByteXorFrame(GoveePackets.power(true, spec), "$sku power ON")

@@ -2,6 +2,11 @@
 
 All notable changes to **BLE LED Control** are documented in this file.
 
+## [1.5.1] - 2026-12-17
+### Fixed
+- Match complete Govee model identifiers instead of letters inside advertisement names such as `ihoment`; fixes the failing Android catalog test and applies the same detection on iOS.
+- Synchronize Android and iOS version metadata for APK/IPA distribution.
+
 ## [1.5.0] - 2026-12-16
 ### Added
 - **In-App Language Picker (Android & iOS 15+):** Switch dynamically between System Default and 8 languages (`English`, `Українська`, `Deutsch`, `Español`, `Français`, `Polski`, `Português`, `中文`) directly from the header bar.

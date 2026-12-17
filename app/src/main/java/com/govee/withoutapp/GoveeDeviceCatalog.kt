@@ -451,7 +451,7 @@ object GoveeDeviceCatalog {
         if (lotusPrefixes.any { up.startsWith(it) || up.contains(it) }) {
             return up.split("_", " ", "~").firstOrNull()?.take(14) ?: "ELK-LED"
         }
-        val m = Regex("([BHR][0-9A-Z]{3,5})").find(up)
+        val m = Regex("(?:^|[^A-Z0-9])([BHR][0-9][0-9A-Z]{2,4})(?=$|[^A-Z0-9])").find(up)
         return m?.groupValues?.getOrNull(1)
     }
 

@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Version label for artifacts (e.g. v1.5.0)'
         required: false
-        default: 'v1.5.0'
+        default: 'v1.5.1'
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
           set -o pipefail
           TAG="${GITHUB_REF_NAME}"
           if [[ "$TAG" != v* ]]; then
-            TAG="${{ inputs.tag || 'v1.5.0' }}"
+            TAG="${{ inputs.tag || 'v1.5.1' }}"
           fi
           chmod +x ./gradlew
           ./gradlew testDebugUnitTest assembleDebug --no-daemon
@@ -62,7 +62,7 @@ jobs:
           set -o pipefail
           TAG="${GITHUB_REF_NAME}"
           if [[ "$TAG" != v* ]]; then
-            TAG="${{ inputs.tag || 'v1.5.0' }}"
+            TAG="${{ inputs.tag || 'v1.5.1' }}"
           fi
           xcodegen generate
           xcodebuild \
@@ -112,5 +112,5 @@ jobs:
             - **100% offline & private:** Zero internet permissions, zero cloud accounts, zero telemetry.
 
             ### Assets
-            - **Android 7.0+ (`.apk`):** Install `BLE-LED-Control-${{ github.ref_name }}.apk` directly on your Android phone.
-            - **iOS 15.0+ Experimental (`-ios15-unsigned.ipa`):** Sideload via AltStore, SideStore, Sideloadly, or TrollStore (see `docs/IOS.md`).
+            - **Android 7.0+ (`.apk`):** Install `BLE-LED-Control-${{ github.ref_name }}.apk` directly on your Android phone. This APK uses the CI debug signature; upgrading a differently signed installation may require uninstalling it first.
+            - **iOS 15.0+ Experimental (`-ios15-unsigned.ipa`):** Unsigned IPA for self-signing/sideloading; an appropriate signing tool and Apple provisioning are required (see `docs/IOS.md`).
