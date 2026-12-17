@@ -15,7 +15,7 @@
                 <gradient
                     android:angle="0"
                     android:startColor="#7CA800"
-                    android:endColor="@color/accent_lime" />
+                    android:endColor="#B7F300" />
             </shape>
         </clip>
     </item>

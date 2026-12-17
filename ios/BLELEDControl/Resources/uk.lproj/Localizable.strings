@@ -1,6 +1,6 @@
 "app_name" = "BLE LED Control";
-"subtitle_models" = "Локальне Bluetooth-освітлення";
-"quick_control_all" = "Швидке керування (вибрані)";
+"subtitle_models" = "Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb";
+"quick_control_all" = "Швидке керування всіма";
 "btn_on" = "Увімк";
 "btn_off" = "Вимк";
 "btn_red" = "Червон.";
@@ -26,6 +26,7 @@
 "disconnected_fmt" = "%@: відключено (status=%d)";
 "services_err_fmt" = "%@: помилка сервісів (%d)";
 "char_not_found" = "%@: характеристику керування не знайдено";
+"ok_packets" = "%@: OK (%d пак.)";
 "write_status_fmt" = "%@: статус запису=%d";
 "color_dialog_title" = "%@ — Колір (HSV / RGB)";
 "hue_label" = "Відтінок (Hue)";
@@ -37,15 +38,3 @@
 "rgbic_title" = "%@ — RGBIC (%d сегм.)";
 "lang_dialog_title" = "Мова інтерфейсу";
 "lang_system" = "Системна за замовчуванням";
-
-"select_owned_device" = "Це мій пристрій або я маю дозвіл на керування";
-"select_device_first" = "Спочатку виберіть дозволений пристрій";
-"unsupported_protocol" = "Немає перевіреного профілю протоколу";
-"sent_unverified" = "%1$@: надіслано пакетів: %2$d; виконання не підтверджено";
-"invalid_packet" = "Некоректна послідовність пакетів";
-"queue_full" = "Черга команд заповнена";
-"scan_failed" = "Помилка сканування BLE (%d)";
-"unknown_device" = "Невідомий пристрій";
-"state_unknown" = "Стан невідомий; повзунки показують запитані значення";
-"observed_state" = "Спостережено: живлення %1$@; байт яскравості %2$@";
-"color_swatch" = "RGB %1$d, %2$d, %3$d";

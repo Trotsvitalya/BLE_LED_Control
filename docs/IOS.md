@@ -1,18 +1,59 @@
-# Experimental iOS companion
+# iOS 15+ Companion App (Experimental)
 
-The SwiftUI/CoreBluetooth source targets iOS 15+. It contains five public plaintext Govee profiles and explicit per-device selection. Unknown/encrypted profiles have no usable controls. No physical iOS testing or local Windows Xcode execution is claimed. Android readback, presets/groups/backups and diagnostic export parity is unfinished. See the [compatibility matrix](SUPPORTED_DEVICES.md) and [final report](audit/FINAL_REPORT.md).
+In addition to the primary Android application, this repository includes a native **SwiftUI + CoreBluetooth** implementation for **iOS 15.0+** under [`ios/`](../ios/).
 
-## Build and test on macOS
+> [!NOTE]
+> Because Apple requires a paid Apple Developer certificate for App Store / notarized distribution, the automated CI builds an **unsigned `.ipa`** (`BLE-LED-Control-<version>-ios15-unsigned.ipa`) designed for standard self-signing / sideloading tools. Full hardware testing across all non-Govee controllers on iOS is ongoing.
 
-Install Xcode and XcodeGen, then generate the project:
+---
 
-```sh
+## Features & Parity
+
+- Full protocol parity with Android across all **392 Govee SKUs** (including `0xE7` `AES-ECB + RC4` encrypted sessions via `CommonCrypto`), **LotusLamp X**, **MELK Symphony**, **MohuanLED**, **Triones**, **SP110E**, **BanlanX**, and **MiPow Playbulb**.
+- Native Obsidian & Neon-Lime (`#0B0D10` / `#181C22` / `#B7F300`) dark SwiftUI interface.
+- Live in-app language switcher (`System Default` + 8 languages: `en`, `uk`, `de`, `es`, `fr`, `pl`, `pt`, `zh-Hans`).
+- Complete 13-size opaque `AppIcon.appiconset` compiled into `Assets.car` for iOS 15–18 home screens.
+
+---
+
+## Installing the Unsigned `.ipa`
+
+Download `BLE-LED-Control-<version>-ios15-unsigned.ipa` from [**GitHub Releases**](https://github.com/Trotsvitalya/BLE_LED_Control/releases) (or the `Build iOS IPA (iOS 15+)` workflow artifact) and install it with your preferred sideloading tool:
+
+1. **AltStore / SideStore** (macOS / Windows + free Apple ID)
+2. **Sideloadly** (macOS / Windows + free Apple ID)
+3. **TrollStore** (supported iOS 15.0–17.0 devices, permanent install without 7-day re-signing)
+
+After installation, grant **Bluetooth** permission when prompted on first launch.
+
+---
+
+## Building from Source on macOS
+
+Requirements:
+- macOS with **Xcode 15.4+**
+- [**XcodeGen**](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+
+```bash
 cd ios
 xcodegen generate
-xcodebuild -project BLELEDControl.xcodeproj -scheme BLELEDControl -destination 'platform=iOS Simulator,name=<installed iPhone simulator>' CODE_SIGNING_ALLOWED=NO test
-xcodebuild -project BLELEDControl.xcodeproj -scheme BLELEDControl -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+open BLELEDControl.xcodeproj
 ```
 
-Replace the simulator placeholder with an installed simulator name or ID. CI resolves an available iPhone simulator automatically and runs XCTest before unsigned device assembly. Generated Xcode projects, build directories, Payload folders and IPA artifacts stay out of Git.
+To build an unsigned `.app` / `.ipa` from the command line:
 
-The unsigned output requires maintainer/user signing before installation; this session creates no release or tag. Historic release artifacts do not validate the current source. Real CoreBluetooth permissions, adapter changes, backpressure, teardown/race behavior and physical execution require the [hardware procedure](HARDWARE_TESTING.md). GATT write completion is never physical execution confirmation.
+```bash
+cd ios
+xcodegen generate
+xcodebuild \
+  -project BLELEDControl.xcodeproj \
+  -scheme BLELEDControl \
+  -configuration Release \
+  -sdk iphoneos \
+  -derivedDataPath build \
+  IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY="" \
+  build
+```

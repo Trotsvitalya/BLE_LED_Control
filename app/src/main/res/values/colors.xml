@@ -2,6 +2,7 @@
     <color name="ic_launcher_bg">#0B0D10</color>
     <color name="bg_obsidian">#0B0D10</color>
     <color name="surface_card">#16181D</color>
+    <color name="surface_elevated">#1E222A</color>
     <color name="accent_lime">#B7F300</color>
     <color name="accent_lime_dim">#202715</color>
     <color name="text_primary">#F8FAFC</color>

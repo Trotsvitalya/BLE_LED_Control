@@ -1,6 +1,6 @@
 "app_name" = "BLE LED Control";
-"subtitle_models" = "Lokale Bluetooth-Beleuchtung";
-"quick_control_all" = "Schnellsteuerung (ausgewählt)";
+"subtitle_models" = "Govee • Mohuan • Lotus • Triones • SP1xx • Playbulb";
+"quick_control_all" = "Schnellsteuerung (alle)";
 "btn_on" = "EIN";
 "btn_off" = "AUS";
 "btn_red" = "Rot";
@@ -26,6 +26,7 @@
 "disconnected_fmt" = "%@: getrennt (Status=%d)";
 "services_err_fmt" = "%@: Dienstfehler (%d)";
 "char_not_found" = "%@: Steuercharakteristik nicht gefunden";
+"ok_packets" = "%@: OK (%d Pakete)";
 "write_status_fmt" = "%@: Schreibstatus=%d";
 "color_dialog_title" = "%@ — Farbe (HSV / RGB)";
 "hue_label" = "Farbton";
@@ -37,15 +38,3 @@
 "rgbic_title" = "%@ — RGBIC (%d Seg.)";
 "lang_dialog_title" = "Sprache";
 "lang_system" = "Systemsprache";
-
-"select_owned_device" = "Ich besitze dieses Gerät oder darf es steuern";
-"select_device_first" = "Zuerst ein berechtigtes Gerät auswählen";
-"unsupported_protocol" = "Kein bestätigtes Protokollprofil";
-"sent_unverified" = "%1$@: %2$d Pakete gesendet; Ausführung unbestätigt";
-"invalid_packet" = "Ungültige Paketfolge";
-"queue_full" = "Befehlswarteschlange voll";
-"scan_failed" = "BLE-Suche fehlgeschlagen (%d)";
-"unknown_device" = "Unbekanntes Gerät";
-"state_unknown" = "Gerätestatus unbekannt; Regler zeigen angeforderte Werte";
-"observed_state" = "Beobachtet: Strom %1$@; Helligkeitsbyte %2$@";
-"color_swatch" = "RGB %1$d, %2$d, %3$d";
