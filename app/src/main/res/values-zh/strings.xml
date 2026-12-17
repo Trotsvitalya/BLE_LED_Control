@@ -4,7 +4,6 @@
     <string name="quick_control_all">全部快速控制</string>
     <string name="btn_on">开启</string>
     <string name="btn_off">关闭</string>
-    <string name="btn_red">红色</string>
     <string name="btn_rainbow">彩虹</string>
     <string name="btn_scan">扫描 BLE</string>
     <string name="btn_scenes">场景</string>
@@ -22,15 +21,6 @@
     <string name="scanning_done">扫描完成，发现设备：%d</string>
     <string name="connecting_fmt">正在连接 %1$s%2$s…</string>
     <string name="attempt_fmt"> (第 %d/3 次)</string>
-    <string name="timeout_retry">%s：连接超时，正在重试…</string>
-    <string name="timeout_failed">%s：连接失败（超时）</string>
-    <string name="retry_status_fmt">%1$s：状态=%2$d，重试 (%3$d/3)…</string>
-    <string name="disconnected_fmt">%1$s：已断开 (status=%2$d)</string>
-    <string name="services_err_fmt">%1$s：服务发现失败 (%2$d)</string>
-    <string name="char_not_found">%s：未找到控制特征值</string>
-    <string name="ok_packets">%1$s：成功 (%2$d 包)</string>
-    <string name="write_err_pkt">%1$s：数据包 #%2$d 写入失败</string>
-    <string name="write_status_fmt">%1$s：写入状态=%2$d</string>
     <string name="color_dialog_title">%s — 颜色 (HSV / RGB)</string>
     <string name="hue_label">色相 (Hue)</string>
     <string name="sat_label">饱和度 (Saturation)</string>
@@ -41,4 +31,48 @@
     <string name="rgbic_title">%1$s — RGBIC (%2$d 段)</string>
     <string name="lang_dialog_title">界面语言</string>
     <string name="lang_system">跟随系统</string>
+    <string name="tab_scan">搜索</string>
+    <string name="tab_saved">我的设备</string>
+    <string name="tab_settings">设置</string>
+    <string name="about_title">关于应用</string>
+    <string name="about_body">通过蓝牙本地控制灯光。无需云服务、账户或跟踪。你的灯光，由你控制。</string>
+    <string name="save_device">保存设备</string>
+    <string name="edit_device">重命名或移除</string>
+    <string name="device_name">设备名称</string>
+    <string name="remove_device">从我的设备移除</string>
+    <string name="saved_empty">在搜索中保存灯光后即可在此查看。</string>
+    <string name="device_offline">附近未找到。请重新搜索。</string>
+    <string name="name_invalid">请输入1至40个字符。最多256台设备。</string>
+    <string name="refresh_state">刷新状态</string>
+    <string name="state_unknown">状态未知</string>
+    <string name="state_pending">已排队</string>
+    <string name="state_connecting">正在连接</string>
+    <string name="state_retrying">正在重试连接</string>
+    <string name="state_sent">已发送；尚未确认执行</string>
+    <string name="state_uncertain">结果不确定；部分命令可能已执行</string>
+    <string name="state_failed">发送控制命令前失败</string>
+    <string name="state_cancelled">已取消</string>
+    <string name="state_queried">已请求状态；最近观测如下</string>
+    <string name="reason_cancelled">会话已结束</string>
+    <string name="reason_scan">蓝牙搜索失败</string>
+    <string name="reason_packet">命令序列无效</string>
+    <string name="reason_queue">命令队列已满</string>
+    <string name="reason_timeout">蓝牙响应超时</string>
+    <string name="reason_connection">蓝牙连接中断</string>
+    <string name="reason_services">无法发现蓝牙服务</string>
+    <string name="reason_characteristic">未找到兼容的可写通道</string>
+    <string name="reason_metadata">加密元数据无效或冲突</string>
+    <string name="reason_encryption">不支持所需加密</string>
+    <string name="reason_encryption_v2">不支持 AES-GCM v2</string>
+    <string name="reason_notify">状态通知不可用</string>
+    <string name="reason_cccd">订阅通知失败</string>
+    <string name="reason_handshake">加密会话未确认</string>
+    <string name="reason_write">蓝牙拒绝了数据包</string>
+    <string name="segment_limit">分段数量超出命令支持范围，分区预设不可用。</string>
+    <string name="observed_at">最近观测：%1$s</string>
+    <string name="observed_values">电源：%1$s · 亮度（原始值）：%2$s · RGB：%3$s · 模式：%4$s · 固件：%5$s</string>
+    <string name="saved_scope">控制附近已保存的设备</string>
+    <string name="state_no_reply">未收到有效的状态响应</string>
+    <string name="about_version">%1$s · %2$s</string>
+    <string name="status_lines">%1$s\n%2$s</string>
 </resources>

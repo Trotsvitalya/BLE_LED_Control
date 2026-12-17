@@ -567,6 +567,7 @@ object GoveePackets {
     )
 
     fun colorFramesForSpec(r: Int, g: Int, b: Int, spec: GoveeModelSpec, maskOverride: Int? = null): List<ByteArray> {
+        require(maskOverride == null || SegmentPolicy.validMask(spec, maskOverride))
         val rc = r.coerceIn(0, 255)
         val gc = g.coerceIn(0, 255)
         val bc = b.coerceIn(0, 255)
@@ -588,7 +589,7 @@ object GoveePackets {
             "h6061" -> {
                 val segs = if (spec.segments > 0) spec.segments.coerceAtMost(32) else 20
                 val fullMask = if (segs >= 32) 0xFFFFFFFFL else ((1L shl segs) - 1L)
-                val mask = maskOverride?.toLong() ?: fullMask
+                val mask = maskOverride?.toLong()?.and(0xFFFFFFFFL) ?: fullMask
                 listOf(colorH6061Mask(rc, gc, bc, mask))
             }
             "h3010" -> {
@@ -652,8 +653,8 @@ object GoveePackets {
                 if (spec.segments <= 1 || spec.scheme !in setOf("h60a6", "h61a8", "h3010", "h6061")) {
                     return listOf(sceneLegacy(0x11))
                 }
-                val maxSegs = if (spec.scheme == "h61a8") 16 else 24
-                val n = spec.segments.coerceAtMost(maxSegs)
+                if (!SegmentPolicy.addressable(spec)) return emptyList()
+                val n = spec.segments
                 val out = ArrayList<ByteArray>(n * 3)
                 for (idx in 0 until n) {
                     val (r, g, b) = hsvToRgb(idx * 360f / n, 1.0f, 1.0f)

@@ -9,63 +9,64 @@ struct ContentView: View {
     @State private var scenesDevice: LedDeviceItem?
     @State private var showLanguageSheet: Bool = false
 
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var tab: Page = .scan
+    @State private var saved = SavedLight.load()
+    @State private var editing: SavedLight?
+    @State private var showSegmentLimit = false
+
+    private enum Page: CaseIterable, Hashable {
+        case scan, saved, settings
+        var icon: String {
+            switch self { case .scan: return "magnifyingglass"; case .saved: return "bookmark.fill"; case .settings: return "gearshape.fill" }
+        }
+        var label: String {
+            switch self { case .scan: return "tab_scan"; case .saved: return "tab_saved"; case .settings: return "tab_settings" }
+        }
+    }
+
+    private var visibleDevices: [LedDeviceItem] {
+        tab == .saved ? ble.devices.filter { device in saved.contains { $0.id == device.id } } : ble.devices
+    }
+
     var body: some View {
         ZStack {
             AppColors.bg.ignoresSafeArea()
-
             VStack(spacing: 12) {
                 headerView
-
-                quickControlCard
-
-                if ble.devices.isEmpty {
-                    emptyStateView
+                if tab == .settings {
+                    settingsView
                 } else {
-                    ScrollView {
-                        LazyVStack(spacing: 12) {
-                            ForEach(ble.devices) { device in
-                                DeviceCardView(
-                                    device: device,
-                                    onPower: { on in
-                                        ble.enqueuePackets(device: device, packets: [LedPackets.power(on: on, spec: device.spec)])
-                                    },
-                                    onScenes: {
-                                        scenesDevice = device
-                                    },
-                                    onColorPicker: {
-                                        colorPickerDevice = device
-                                    },
-                                    onQuickColor: { rgb in
-                                        sendColor(device: device, rgb: rgb)
-                                    },
-                                    onBrightness: { pct in
-                                        let lastRgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 255, b: 255)
-                                        ble.enqueuePackets(device: device, packets: [LedPackets.brightness(percent: pct, spec: device.spec, lastRgb: lastRgb)])
-                                    },
-                                    onColorTemp: { kelvin in
-                                        let pkts = [LedPackets.power(on: true, spec: device.spec)]
-                                            + LedPackets.colorTempFramesForSpec(kelvin: kelvin, spec: device.spec)
-                                        ble.enqueuePackets(device: device, packets: pkts)
-                                    },
-                                    onSpeed: { speedPct in
-                                        let lastRgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
-                                        if let pkt = LedPackets.speedForSpec(percent: speedPct, spec: device.spec, lastMode: lastModeMap[device.id], lastRgb: lastRgb) {
-                                            ble.enqueuePackets(device: device, packets: [pkt])
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                        .padding(.vertical, 2)
-                    }
+                    quickControlCard
+                    deviceList
+                    logBoxView
                 }
-
-                logBoxView
+                bottomTabs
             }
             .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
+            .padding(.vertical, 10)
         }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { ble.resume() }
+            if phase == .background { ble.suspend() }
+        }
+        .onDisappear { ble.suspend() }
+        .onAppear { if scenePhase == .active { ble.resume() } }
+        .onChange(of: l10n.selectedCode) { _ in
+            ble.suspend()
+            if scenePhase == .active { ble.resume() }
+        }
+        .sheet(item: $editing) { device in
+            DeviceNameSheet(device: device, canSave: saved.count < 256 || saved.contains { $0.id == device.id },
+                            canRemove: saved.contains { $0.id == device.id }) { result in
+                if let result = result {
+                    if let index = saved.firstIndex(where: { $0.id == result.id }) { saved[index] = result }
+                    else { saved.append(result) }
+                } else { saved.removeAll { $0.id == device.id } }
+                SavedLight.store(saved)
+            }
+        }
+        .alert(l10n.tr("segment_limit"), isPresented: $showSegmentLimit) { Button(l10n.tr("cancel"), role: .cancel) {} }
         .sheet(item: $colorPickerDevice) { device in
             ColorPickerSheet(
                 device: device,
@@ -91,6 +92,133 @@ struct ContentView: View {
         }
     }
 
+    private var bottomTabs: some View {
+        HStack(spacing: 8) {
+            ForEach(Page.allCases, id: \.self) { page in
+                Button { tab = page } label: {
+                    Image(systemName: page.icon)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(tab == page ? AppColors.accent : AppColors.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(tab == page ? AppColors.cardElevated : Color.clear)
+                        .cornerRadius(12)
+                }
+                .accessibilityLabel(Text(l10n.tr(page.label)))
+                .accessibilityAddTraits(tab == page ? .isSelected : [])
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .background(AppColors.card)
+        .cornerRadius(16)
+    }
+
+    private var settingsView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Button { showLanguageSheet = true } label: {
+                    Label(l10n.tr("lang_dialog_title"), systemImage: "globe")
+                }
+                .tint(AppColors.accent)
+                Text(l10n.tr("about_title")).font(.title2.bold())
+                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+                Text("\(l10n.tr("app_name")) · \(version)").foregroundColor(AppColors.accent)
+                Text(l10n.tr("about_body"))
+            }
+            .foregroundColor(AppColors.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+        }
+    }
+
+    @ViewBuilder private var deviceList: some View {
+        if tab == .saved ? saved.isEmpty : visibleDevices.isEmpty {
+            emptyStateView
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    if tab == .saved {
+                        ForEach(saved) { record in
+                            if let device = ble.devices.first(where: { $0.id == record.id }) {
+                                deviceCard(device, record: record)
+                            } else {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(record.nickname).font(.headline)
+                                    Text(l10n.tr("device_offline")).foregroundColor(AppColors.textSecondary)
+                                    observationText(record.id)
+                                    Button(l10n.tr("edit_device")) { editing = record }.tint(AppColors.accent)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14).background(AppColors.card).cornerRadius(16)
+                                .foregroundColor(AppColors.textPrimary)
+                            }
+                        }
+                    } else {
+                        ForEach(visibleDevices) { device in deviceCard(device, record: saved.first { $0.id == device.id }) }
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+    }
+
+    private func deviceCard(_ device: LedDeviceItem, record: SavedLight?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DeviceCardView(device: device, nickname: record?.nickname,
+                onPower: { ble.enqueuePackets(device: device, packets: [LedPackets.power(on: $0, spec: device.spec)]) },
+                onScenes: {
+                    if LedPackets.segmentWidth(device.spec.scheme) > 0 && device.spec.segments > 1 && !LedPackets.addressable(device.spec) {
+                        showSegmentLimit = true
+                    } else { scenesDevice = device }
+                },
+                onColorPicker: { colorPickerDevice = device },
+                onQuickColor: { sendColor(device: device, rgb: $0) },
+                onBrightness: { percent in
+                    let rgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 255, b: 255)
+                    ble.enqueuePackets(device: device, packets: [LedPackets.brightness(percent: percent, spec: device.spec, lastRgb: rgb)], coalesceKey: "brightness")
+                },
+                onColorTemp: { kelvin in
+                    let packets = [LedPackets.power(on: true, spec: device.spec)] + LedPackets.colorTempFramesForSpec(kelvin: kelvin, spec: device.spec)
+                    ble.enqueuePackets(device: device, packets: packets)
+                },
+                onSpeed: { percent in
+                    let rgb = lastRgbMap[device.id] ?? RgbColor(r: 255, g: 0, b: 0)
+                    if let packet = LedPackets.speedForSpec(percent: percent, spec: device.spec, lastMode: lastModeMap[device.id], lastRgb: rgb) {
+                        ble.enqueuePackets(device: device, packets: [packet])
+                    }
+                })
+            VStack(alignment: .leading, spacing: 6) {
+                if let result = ble.statuses[device.id] { Text(l10n.tr(result)).font(.footnote) }
+                if let reason = ble.failureReasons[device.id] { Text(l10n.tr(reason)).font(.footnote) }
+                if StateReadback.supports(device.sku) {
+                    if ble.observations[device.id] == nil { Text(l10n.tr("state_unknown")).font(.footnote) }
+                    observationText(device.id)
+                    Button(l10n.tr("refresh_state")) { ble.refreshState(device) }
+                }
+                Button(l10n.tr(record == nil ? "save_device" : "edit_device")) {
+                    editing = record ?? SavedLight(id: device.id, nickname: String(device.name.prefix(40)))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.bottom, 10)
+            .foregroundColor(AppColors.textSecondary).tint(AppColors.accent)
+        }
+        .background(AppColors.card).cornerRadius(16)
+    }
+
+    @ViewBuilder private func observationText(_ id: UUID) -> some View {
+        if let record = ble.observations[id] {
+            let power = record.power.map { l10n.tr($0 ? "btn_on" : "btn_off") } ?? "—"
+            let brightness = record.brightness.map { String($0) } ?? "—"
+            let rgb = record.rgb.map { "\($0.r), \($0.g), \($0.b)" } ?? "—"
+            let mode = record.mode.map { String($0) } ?? "—"
+            Text(String(format: l10n.tr("observed_at"), DateFormatter.localizedString(from: record.observedAt, dateStyle: .short, timeStyle: .medium)))
+                .font(.footnote)
+            Text(String(format: l10n.tr("observed_values"), power, brightness, rgb, mode, record.firmware ?? "—"))
+                .font(.footnote)
+        }
+    }
+
     private var headerView: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
@@ -103,23 +231,6 @@ struct ContentView: View {
                     .lineLimit(1)
             }
             Spacer()
-            Button(action: { showLanguageSheet = true }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "globe")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text(l10n.currentBadge)
-                        .font(.system(size: 11, weight: .bold))
-                }
-                .foregroundColor(AppColors.textPrimary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(AppColors.cardElevated)
-                .cornerRadius(12)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(AppColors.border, lineWidth: 1)
-                )
-            }
             Text(ble.bluetoothReady ? "BLE" : "OFF")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundColor(ble.bluetoothReady ? AppColors.accent : AppColors.danger)
@@ -136,30 +247,26 @@ struct ContentView: View {
 
     private var quickControlCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(l10n.tr("quick_control_all"))
+            Text(l10n.tr(tab == .saved ? "saved_scope" : "quick_control_all"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(AppColors.textSecondary)
 
             HStack(spacing: 8) {
                 quickChip(title: l10n.tr("btn_on"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
-                    for d in ble.devices {
+                    for d in visibleDevices {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: true, spec: d.spec)])
                     }
                 }
                 quickChip(title: l10n.tr("btn_off"), fg: AppColors.textPrimary, bg: AppColors.cardElevated) {
-                    for d in ble.devices {
+                    for d in visibleDevices {
                         ble.enqueuePackets(device: d, packets: [LedPackets.power(on: false, spec: d.spec)])
                     }
                 }
-                quickChip(title: l10n.tr("btn_red"), fg: AppColors.danger, bg: Color(hex: 0x261419)) {
-                    for d in ble.devices {
-                        sendColor(device: d, rgb: RgbColor(r: 255, g: 0, b: 0))
-                    }
-                }
                 quickChip(title: l10n.tr("btn_rainbow"), fg: AppColors.accent, bg: Color(hex: 0x1E2610)) {
-                    for d in ble.devices {
-                        let pkts = [LedPackets.power(on: true, spec: d.spec)] + LedPackets.rainbowForSpec(d.spec)
-                        ble.enqueuePackets(device: d, packets: pkts)
+                    for d in visibleDevices {
+                        let frames = LedPackets.rainbowForSpec(d.spec)
+                        if frames.isEmpty { showSegmentLimit = true; continue }
+                        ble.enqueuePackets(device: d, packets: [LedPackets.power(on: true, spec: d.spec)] + frames)
                     }
                 }
             }
@@ -209,6 +316,7 @@ struct ContentView: View {
                         .stroke(AppColors.border, lineWidth: 1)
                 )
         }
+        .disabled(visibleDevices.isEmpty)
     }
 
     private var emptyStateView: some View {
@@ -217,7 +325,7 @@ struct ContentView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 32))
                 .foregroundColor(AppColors.accent)
-            Text(l10n.tr("empty_hint"))
+            Text(l10n.tr(tab == .saved ? "saved_empty" : "empty_hint"))
                 .font(.system(size: 13))
                 .foregroundColor(AppColors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -252,7 +360,7 @@ struct ContentView: View {
         lastRgbMap[device.id] = rgb
         let pkts = [LedPackets.power(on: true, spec: device.spec)]
             + LedPackets.colorFramesForSpec(r: rgb.r, g: rgb.g, b: rgb.b, spec: device.spec)
-        ble.enqueuePackets(device: device, packets: pkts)
+        ble.enqueuePackets(device: device, packets: pkts, coalesceKey: "color")
     }
 }
 
@@ -300,6 +408,7 @@ private struct LanguagePickerSheet: View {
 
 private struct DeviceCardView: View {
     let device: LedDeviceItem
+    let nickname: String?
     let onPower: (Bool) -> Void
     let onScenes: () -> Void
     let onColorPicker: () -> Void
@@ -337,7 +446,7 @@ private struct DeviceCardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(device.name)
+                    Text(nickname ?? device.name)
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(AppColors.textPrimary)
                         .lineLimit(1)

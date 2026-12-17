@@ -25,7 +25,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import java.util.Locale
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.DiffUtil
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.widget.EditText
+import android.text.InputFilter
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,7 +39,16 @@ class MainActivity : AppCompatActivity() {
     private var devices: List<GoveeDeviceItem> = emptyList()
     private val lastRgbMap = HashMap<String, Triple<Int, Int, Int>>()
     private val lastModeMap = HashMap<String, Int>()
+    private val lastBrightness = HashMap<String, Int>()
     private lateinit var adapter: DeviceAdapter
+    private lateinit var savedDevices: SavedDevices
+    private var selectedTab = R.id.tabScan
+    private val statuses = mutableMapOf<String, DeviceStatus>()
+    private data class DeviceStatus(val label: Int, val reason: Int?)
+    private val observations = mutableMapOf<String, LightObservation>()
+    private data class DeviceRow(val address: String, val live: GoveeDeviceItem?, val saved: SavedDevice?,
+        val status: DeviceStatus?, val observation: LightObservation?)
+
 
     private val languageOptions = listOf(
         "" to "AUTO",
@@ -52,7 +65,7 @@ class MainActivity : AppCompatActivity() {
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
-        if (granted.values.all { it }) {
+        if (granted.isNotEmpty() && granted.values.all { it }) {
             ble.startScan()
         } else {
             appendLog(getString(R.string.perm_required))
@@ -62,6 +75,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        savedDevices = SavedDevices(this)
+        selectedTab = savedInstanceState?.getInt("device_tab", R.id.tabScan) ?: R.id.tabScan
 
         txtLog = findViewById(R.id.txtLog)
         txtLog.movementMethod = ScrollingMovementMethod()
@@ -75,39 +90,100 @@ class MainActivity : AppCompatActivity() {
         ble = GoveeBleManager(
             context = this,
             onLog = { msg -> runOnUiThread { appendLog(msg) } },
-            onDevicesUpdated = { list ->
-                devices = list
-                txtEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                adapter.notifyDataSetChanged()
+            onDevicesUpdated = { devices = it; renderPage() },
+            onStatus = { address, status, reason -> statuses[address] = DeviceStatus(status, reason); renderPage() },
+            onObservation = { address, update ->
+                observations[address] = update
+                renderPage()
             }
         )
 
-        findViewById<TextView>(R.id.btnLang).apply {
-            text = currentLanguageBadge()
-            setOnClickListener { showLanguageDialog() }
-        }
+        findViewById<Button>(R.id.btnLang).setOnClickListener { showLanguageDialog() }
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        findViewById<TextView>(R.id.aboutVersion).text = getString(R.string.about_version, getString(R.string.app_name), version)
         findViewById<Button>(R.id.btnScan).setOnClickListener { ensurePermsAndScan() }
         findViewById<Button>(R.id.btnAllOn).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(true, d.spec))) }
+            visibleDevices().forEach { ble.enqueuePackets(it, listOf(GoveePackets.power(true, it.spec))) }
         }
         findViewById<Button>(R.id.btnAllOff).setOnClickListener {
-            devices.forEach { d -> ble.enqueuePackets(d, listOf(GoveePackets.power(false, d.spec))) }
-        }
-        findViewById<Button>(R.id.btnAllRed).setOnClickListener {
-            devices.forEach { d -> sendColor(d, 255, 0, 0) }
+            visibleDevices().forEach { ble.enqueuePackets(it, listOf(GoveePackets.power(false, it.spec))) }
         }
         findViewById<Button>(R.id.btnAllRainbow).setOnClickListener {
-            devices.forEach { d -> sendRainbowOrScene(d) }
+            visibleDevices().forEach { sendRainbowOrScene(it) }
         }
+        findViewById<BottomNavigationView>(R.id.bottomTabs).apply {
+            selectedItemId = selectedTab
+            setOnItemSelectedListener { selectedTab = it.itemId; renderPage(); true }
+        }
+        renderPage()
+        if (selectedTab != R.id.tabSettings) ensurePermsAndScan()
+    }
 
-        ensurePermsAndScan()
+    override fun onStart() {
+        super.onStart()
+        if (::ble.isInitialized) ble.resume()
+    }
+
+    override fun onStop() {
+        if (::ble.isInitialized) ble.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::ble.isInitialized) ble.close()
+        super.onDestroy()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("device_tab", selectedTab)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun visibleDevices() = if (selectedTab == R.id.tabSaved) devices.filter { savedDevices.get(it.address) != null } else devices
+
+    private fun renderPage() {
+        val settings = selectedTab == R.id.tabSettings
+        val saved = selectedTab == R.id.tabSaved
+        val live = devices.associateBy { it.address }
+        val rows = if (saved) savedDevices.all().map { DeviceRow(it.address, live[it.address], it, statuses[it.address], observations[it.address]) }
+            else devices.map { DeviceRow(it.address, it, savedDevices.get(it.address), statuses[it.address], observations[it.address]) }
+        val visible = visibleDevices()
+        findViewById<View>(R.id.quickPanel).visibility = if (settings) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.settingsPage).visibility = if (settings) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.recyclerDevices).visibility = if (settings) View.GONE else View.VISIBLE
+        txtLog.visibility = if (settings) View.GONE else View.VISIBLE
+        txtEmpty.visibility = if (!settings && rows.isEmpty()) View.VISIBLE else View.GONE
+        txtEmpty.setText(if (saved) R.string.saved_empty else R.string.empty_hint)
+        findViewById<TextView>(R.id.scopeLabel).setText(if (saved) R.string.saved_scope else R.string.quick_control_all)
+        listOf(R.id.btnAllOn, R.id.btnAllOff).forEach { findViewById<Button>(it).isEnabled = visible.isNotEmpty() }
+        findViewById<Button>(R.id.btnAllRainbow).isEnabled = visible.any { canUseRainbow(it.spec) }
+        adapter.submitList(if (settings) emptyList() else rows)
+    }
+
+    private fun editSavedDevice(row: DeviceRow) {
+        val advertised = row.live?.name ?: row.saved?.advertisedName ?: return
+        val input = EditText(this).apply {
+            isSingleLine = true
+            filters = arrayOf(InputFilter.LengthFilter(40))
+            setText(row.saved?.nickname ?: advertised.take(40)); selectAll()
+        }
+        val builder = AlertDialog.Builder(this).setTitle(R.string.device_name).setView(input)
+            .setPositiveButton(R.string.apply, null).setNegativeButton(R.string.cancel, null)
+        if (row.saved != null) builder.setNeutralButton(R.string.remove_device) { _, _ -> savedDevices.remove(row.address); renderPage() }
+        val dialog = builder.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            try {
+                savedDevices.save(SavedDevice(row.address, advertised.take(248), input.text.toString().trim()))
+                dialog.dismiss(); renderPage()
+            } catch (_: IllegalArgumentException) { input.error = getString(R.string.name_invalid) }
+        }
     }
 
     private fun ensurePermsAndScan() {
         val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         } else {
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         }
         val missing = needed.filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
@@ -117,26 +193,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             permLauncher.launch(needed)
         }
-    }
-
-    private fun currentLanguageBadge(): String {
-        val appLocales = AppCompatDelegate.getApplicationLocales()
-        val tag = if (!appLocales.isEmpty) {
-            appLocales[0]?.language.orEmpty()
-        } else {
-            Locale.getDefault().language.orEmpty()
-        }
-        val code = when {
-            tag.startsWith("uk") -> "UK"
-            tag.startsWith("de") -> "DE"
-            tag.startsWith("es") -> "ES"
-            tag.startsWith("fr") -> "FR"
-            tag.startsWith("pl") -> "PL"
-            tag.startsWith("pt") -> "PT"
-            tag.startsWith("zh") -> "ZH"
-            else -> "EN"
-        }
-        return "🌐 $code"
     }
 
     private fun showLanguageDialog() {
@@ -160,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     LocaleListCompat.forLanguageTags(chosenTag)
                 }
-                AppCompatDelegate.setApplicationLocales(targetLocales)
+                if (targetLocales != appLocales) { ble.pause(); AppCompatDelegate.setApplicationLocales(targetLocales) }
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
@@ -171,10 +227,13 @@ class MainActivity : AppCompatActivity() {
         val pkts = ArrayList<ByteArray>()
         pkts.add(GoveePackets.power(true, d.spec))
         pkts.addAll(GoveePackets.colorFramesForSpec(r, g, b, d.spec, maskOverride))
-        ble.enqueuePackets(d, pkts)
+        ble.enqueuePackets(d, pkts, if (maskOverride == null) "color" else null)
     }
 
+    private fun canUseRainbow(spec: GoveeModelSpec) = SegmentPolicy.width(spec.scheme) == 0 || spec.segments <= 1 || SegmentPolicy.addressable(spec)
+
     private fun sendRainbowOrScene(d: GoveeDeviceItem) {
+        if (!canUseRainbow(d.spec)) { appendLog(getString(R.string.segment_limit)); return }
         val pkts = ArrayList<ByteArray>()
         pkts.add(GoveePackets.power(true, d.spec))
         pkts.addAll(GoveePackets.rainbowForSpec(d.spec))
@@ -355,11 +414,13 @@ class MainActivity : AppCompatActivity() {
         }
         if (d.spec.segments > 1 && d.spec.scheme in setOf("h60a6", "h61a8", "h3010", "h6061")) {
             val n = d.spec.segments
-            val maxBits = if (d.spec.scheme == "h61a8") 16 else 24
-            val clampedN = n.coerceAtMost(maxBits)
-            val half = clampedN / 2
-            val mask1 = (1 shl half) - 1
-            val mask2 = ((1 shl clampedN) - 1) xor mask1
+            if (!SegmentPolicy.addressable(d.spec)) {
+                AlertDialog.Builder(this).setTitle(d.name).setMessage(R.string.segment_limit)
+                    .setPositiveButton(android.R.string.ok, null).show()
+                return
+            }
+            val mask1 = SegmentPolicy.full(n / 2).toInt()
+            val mask2 = SegmentPolicy.full(n).toInt() xor mask1
             val options = arrayOf(
                 "$n-seg Rainbow",
                 "Half Red / Half Blue",
@@ -684,7 +745,10 @@ class MainActivity : AppCompatActivity() {
         txtLog.text = "$msg\n${txtLog.text}".take(2500)
     }
 
-    inner class DeviceAdapter : RecyclerView.Adapter<DeviceAdapter.VH>() {
+    private inner class DeviceAdapter : ListAdapter<DeviceRow, DeviceAdapter.VH>(object : DiffUtil.ItemCallback<DeviceRow>() {
+        override fun areItemsTheSame(old: DeviceRow, new: DeviceRow) = old.address == new.address
+        override fun areContentsTheSame(old: DeviceRow, new: DeviceRow) = old == new
+    }) {
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
             val imgIcon: ImageView = v.findViewById(R.id.imgIcon)
             val txtName: TextView = v.findViewById(R.id.txtName)
@@ -716,13 +780,43 @@ class MainActivity : AppCompatActivity() {
             return VH(v)
         }
 
-        override fun getItemCount(): Int = devices.size
-
         override fun onBindViewHolder(h: VH, pos: Int) {
-            val d = devices[pos]
+            val row = getItem(pos)
+            val d = row.live
+            h.itemView.findViewById<Button>(R.id.btnSaveDevice).apply {
+                setText(if (row.saved == null) R.string.save_device else R.string.edit_device)
+                setOnClickListener { editSavedDevice(row) }
+            }
+            val status = h.itemView.findViewById<TextView>(R.id.deviceStatus)
+            status.text = if (d == null) getString(R.string.device_offline) else row.status?.let {
+                listOfNotNull(getString(it.label), it.reason?.let(::getString)).joinToString("\n")
+            }.orEmpty()
+            status.visibility = if (status.text.isEmpty()) View.GONE else View.VISIBLE
+            val observation = h.itemView.findViewById<TextView>(R.id.deviceObservation)
+            val supportsState = StateReadback.supports(d?.sku ?: GoveeDeviceCatalog.extractSku(row.saved?.advertisedName.orEmpty()))
+            observation.visibility = if (supportsState) View.VISIBLE else View.GONE
+            observation.text = row.observation?.let { record ->
+                val whenObserved = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(record.observedAt))
+                val values = getString(R.string.observed_values,
+                    record.power?.let { getString(if (it) R.string.btn_on else R.string.btn_off) } ?: "—",
+                    record.brightness?.toString() ?: "—", record.rgb?.let { "${it.first}, ${it.second}, ${it.third}" } ?: "—",
+                    record.mode?.toString() ?: "—", record.firmware ?: "—")
+                getString(R.string.status_lines, getString(R.string.observed_at, whenObserved), values)
+            } ?: getString(R.string.state_unknown)
+            h.itemView.findViewById<Button>(R.id.btnRefreshState).apply {
+                visibility = if (d != null && supportsState) View.VISIBLE else View.GONE
+                setOnClickListener { d?.let(ble::refreshState) }
+            }
+            h.itemView.findViewById<View>(R.id.deviceControls).visibility = if (d == null) View.GONE else View.VISIBLE
+            h.txtRssi.visibility = if (d == null) View.GONE else View.VISIBLE
+            if (d == null) {
+                h.txtName.text = row.saved?.nickname
+                h.txtMeta.text = row.saved?.advertisedName
+                return
+            }
             val isIcicle = d.name.contains("H70D", ignoreCase = true)
             h.imgIcon.setImageResource(if (isIcicle) R.drawable.ic_icicle_lights else R.drawable.ic_led_strip)
-            h.txtName.text = d.name
+            h.txtName.text = row.saved?.nickname ?: d.name
             val segInfo = if (d.spec.segments > 0) " • ${d.spec.segments} seg" else ""
             h.txtMeta.text = "${d.address} • ${d.sku ?: "LED"} (${d.spec.scheme}$segInfo)"
             h.txtRssi.text = "${d.rssi} dBm"
@@ -748,14 +842,18 @@ class MainActivity : AppCompatActivity() {
                 view.setOnClickListener { sendColor(d, r, g, b) }
             }
 
+            h.seekBrightness.setOnSeekBarChangeListener(null)
+            if (!h.seekBrightness.isPressed) h.seekBrightness.progress = lastBrightness[d.address] ?: 100
+            h.txtBriVal.text = getString(R.string.bri_value_fmt, h.seekBrightness.progress.coerceAtLeast(1))
             h.seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     h.txtBriVal.text = getString(R.string.bri_value_fmt, p.coerceAtLeast(1))
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar) {
+                    lastBrightness[d.address] = sb.progress
                     val lastRgb = lastRgbMap[d.address] ?: Triple(255, 255, 255)
-                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec, lastRgb)))
+                    ble.enqueuePackets(d, listOf(GoveePackets.brightness(sb.progress, d.spec, lastRgb)), "brightness")
                 }
             })
 

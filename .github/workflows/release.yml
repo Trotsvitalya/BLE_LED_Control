@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Version label for artifacts (e.g. v1.5.0)'
         required: false
-        default: 'v1.5.1'
+        default: 'v1.6.0'
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
           set -o pipefail
           TAG="${GITHUB_REF_NAME}"
           if [[ "$TAG" != v* ]]; then
-            TAG="${{ inputs.tag || 'v1.5.1' }}"
+            TAG="${{ inputs.tag || 'v1.6.0' }}"
           fi
           chmod +x ./gradlew
           ./gradlew testDebugUnitTest assembleDebug --no-daemon
@@ -62,7 +62,7 @@ jobs:
           set -o pipefail
           TAG="${GITHUB_REF_NAME}"
           if [[ "$TAG" != v* ]]; then
-            TAG="${{ inputs.tag || 'v1.5.1' }}"
+            TAG="${{ inputs.tag || 'v1.6.0' }}"
           fi
           xcodegen generate
           xcodebuild \
@@ -103,13 +103,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
-            ### Highlights
-            - **Multi-protocol local BLE control:** Govee (392 SKUs, including `0xE7` `AES-ECB + RC4` encrypted sessions), LotusLamp X / ELK-BLEDOM, MELK Symphony, MohuanLED, Triones, SP1xx, BanlanX (`SP6xxE`), and MiPow Playbulb.
-            - **HSV & RGB color picker**, brightness, 2000K–9000K color temperature, dynamic scenes, effect speed, and RGBIC multi-segment presets.
-            - **8 interface languages** (`English`, `Українська`, `Deutsch`, `Español`, `Français`, `Polski`, `Português`, `中文`) with instant in-app language switching.
-            - **100% offline & private:** Zero internet permissions, zero cloud accounts, zero telemetry.
+            ### What's new in 1.6.0
+            - Save lights under names such as Kitchen and find them later in My devices. Discover, My devices and Settings are available as icon tabs.
+            - Open Settings to change the interface language or view app information. The global Red shortcut has been removed.
+            - See specific Bluetooth failures and an uncertain result when a command sequence is interrupted after sending begins.
+            - Request timestamped state from the documented plaintext Govee H6159 profile. RGBIC zone presets respect the available command width.
 
             ### Assets
             - **Android 7.0+ (`.apk`):** Install `BLE-LED-Control-${{ github.ref_name }}.apk` directly on your Android phone. This APK uses the CI debug signature; upgrading a differently signed installation may require uninstalling it first.

@@ -4,7 +4,6 @@
     <string name="quick_control_all">Швидке керування всіма</string>
     <string name="btn_on">Увімк</string>
     <string name="btn_off">Вимк</string>
-    <string name="btn_red">Червон.</string>
     <string name="btn_rainbow">Веселка</string>
     <string name="btn_scan">Сканувати BLE</string>
     <string name="btn_scenes">Сцени</string>
@@ -22,15 +21,6 @@
     <string name="scanning_done">Сканування завершено. Знайдено: %d</string>
     <string name="connecting_fmt">Підключення до %1$s%2$s…</string>
     <string name="attempt_fmt"> (спроба %d/3)</string>
-    <string name="timeout_retry">%s: таймаут, повтор…</string>
-    <string name="timeout_failed">%s: не вдалося підключитися (таймаут)</string>
-    <string name="retry_status_fmt">%1$s: статус=%2$d, повтор (%3$d/3)…</string>
-    <string name="disconnected_fmt">%1$s: відключено (status=%2$d)</string>
-    <string name="services_err_fmt">%1$s: помилка сервісів (%2$d)</string>
-    <string name="char_not_found">%s: характеристику керування не знайдено</string>
-    <string name="ok_packets">%1$s: OK (%2$d пак.)</string>
-    <string name="write_err_pkt">%1$s: помилка запису пакета #%2$d</string>
-    <string name="write_status_fmt">%1$s: статус запису=%2$d</string>
     <string name="color_dialog_title">%s — Колір (HSV / RGB)</string>
     <string name="hue_label">Відтінок (Hue)</string>
     <string name="sat_label">Насиченість (Saturation)</string>
@@ -41,4 +31,48 @@
     <string name="rgbic_title">%1$s — RGBIC (%2$d сегм.)</string>
     <string name="lang_dialog_title">Мова інтерфейсу</string>
     <string name="lang_system">Системна за замовчуванням</string>
+    <string name="tab_scan">Пошук</string>
+    <string name="tab_saved">Мої пристрої</string>
+    <string name="tab_settings">Налаштування</string>
+    <string name="about_title">Про програму</string>
+    <string name="about_body">Локальне керування світлом через Bluetooth. Без хмари, облікових записів і відстеження. Ваше світло. Ваш контроль.</string>
+    <string name="save_device">Зберегти пристрій</string>
+    <string name="edit_device">Перейменувати або видалити</string>
+    <string name="device_name">Назва пристрою</string>
+    <string name="remove_device">Видалити з моїх пристроїв</string>
+    <string name="saved_empty">Збережіть стрічку на вкладці пошуку, і вона з’явиться тут.</string>
+    <string name="device_offline">Не знайдено поруч. Запустіть пошук.</string>
+    <string name="name_invalid">Введіть 1–40 символів. Ліміт: 256 пристроїв.</string>
+    <string name="refresh_state">Оновити стан</string>
+    <string name="state_unknown">Стан невідомий</string>
+    <string name="state_pending">У черзі</string>
+    <string name="state_connecting">Підключення</string>
+    <string name="state_retrying">Повтор підключення</string>
+    <string name="state_sent">Надіслано; виконання не підтверджено</string>
+    <string name="state_uncertain">Результат невизначений; частину команд могло бути виконано</string>
+    <string name="state_failed">Помилка до надсилання команд керування</string>
+    <string name="state_cancelled">Скасовано</string>
+    <string name="state_queried">Стан запитано; останнє спостереження нижче</string>
+    <string name="reason_cancelled">Сеанс завершено</string>
+    <string name="reason_scan">Помилка пошуку Bluetooth</string>
+    <string name="reason_packet">Некоректна послідовність команд</string>
+    <string name="reason_queue">Черга команд заповнена</string>
+    <string name="reason_timeout">Час очікування відповіді Bluetooth вичерпано</string>
+    <string name="reason_connection">З’єднання Bluetooth перервано</string>
+    <string name="reason_services">Не вдалося знайти служби Bluetooth</string>
+    <string name="reason_characteristic">Сумісний канал запису не знайдено</string>
+    <string name="reason_metadata">Некоректні або суперечливі дані шифрування</string>
+    <string name="reason_encryption">Потрібне шифрування не підтримується</string>
+    <string name="reason_encryption_v2">AES-GCM v2 не підтримується</string>
+    <string name="reason_notify">Сповіщення стану недоступні</string>
+    <string name="reason_cccd">Не вдалося підписатися на сповіщення</string>
+    <string name="reason_handshake">Зашифрований сеанс не підтверджено</string>
+    <string name="reason_write">Bluetooth відхилив пакет</string>
+    <string name="segment_limit">Кількість сегментів перевищує місткість команди. Зональні пресети недоступні.</string>
+    <string name="observed_at">Останнє спостереження: %1$s</string>
+    <string name="observed_values">Живлення: %1$s · Яскравість (raw): %2$s · RGB: %3$s · Режим: %4$s · Прошивка: %5$s</string>
+    <string name="saved_scope">Керування збереженими пристроями поруч</string>
+    <string name="state_no_reply">Дійсної відповіді про стан не отримано</string>
+    <string name="about_version">%1$s · %2$s</string>
+    <string name="status_lines">%1$s\n%2$s</string>
 </resources>

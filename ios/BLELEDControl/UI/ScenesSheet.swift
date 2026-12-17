@@ -109,11 +109,10 @@ struct ScenesSheet: View {
         default:
             if spec.segments > 1 && ["h60a6", "h61a8", "h3010", "h6061"].contains(spec.scheme) {
                 let n = spec.segments
-                let maxBits = spec.scheme == "h61a8" ? 16 : 24
-                let clampedN = min(n, maxBits)
-                let half = clampedN / 2
+                guard LedPackets.addressable(spec) else { return [] }
+                let half = n / 2
                 let mask1 = (1 << half) - 1
-                let mask2 = ((1 << clampedN) - 1) ^ mask1
+                let mask2 = ((1 << n) - 1) ^ mask1
                 return [
                     SceneOption(
                         title: "\(n)-seg Rainbow",

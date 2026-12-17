@@ -2,6 +2,18 @@
 
 All notable changes to **BLE LED Control** are documented in this file.
 
+## [1.6.0] - 2026-12-17
+### Added
+- Add Discover, My devices and Settings tabs on Android and iOS. Save a light under a custom name and find it later, even when it is out of range.
+- Move language selection into Settings and add the About section.
+- Add timestamped state refresh for the documented plaintext Govee H6159 profile.
+
+### Changed
+- Remove the global Red shortcut. Quick actions on My devices target nearby saved lights.
+- Bound the BLE queue and replace pending color or brightness commands for the same device when command order permits.
+- Report connection and write failures, distinguish an uncertain partial result, and prevent replay after control packets have been submitted.
+- Cancel pending BLE work on lifecycle changes, wait for CoreBluetooth write readiness, and restrict RGBIC zone presets to addressable layouts.
+
 ## [1.5.1] - 2026-12-17
 ### Fixed
 - Match complete Govee model identifiers instead of letters inside advertisement names such as `ihoment`; fixes the failing Android catalog test and applies the same detection on iOS.

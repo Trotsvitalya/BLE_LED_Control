@@ -87,3 +87,9 @@ Frame: 33 04 <raw> 00... <xor>
 - **Classic Microphone (`0x01`):** `33 05 01 <mode> 00... <xor>`
 - **Microphone Sensitivity (`0x05`):** `33 05 05 <mode> <sens> 00... <xor>`
 - **Spectrum Music (`0x13`):** `33 05 13 <mode> <sens> 00... <xor>`
+
+## H6159 state readback
+
+Refresh state uses a read-only GATT session on the plaintext H6159 profile. The parser accepts 20-byte `AA` frames with a valid XOR checksum and reports only observed fields: power, raw brightness, explicit RGB for legacy color mode, raw mode and printable firmware. Each successful refresh displays the latest observation time. An ambiguous all-zero OFF response can match the request, so it remains unknown until a non-echo power response establishes evidence in the same session. A white-mode report clears RGB. No Kelvin or segment geometry is inferred. A write callback does not confirm physical execution.
+
+Public protocol references: [model-qualified readback](https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/readback.py), [reply formats](https://github.com/Mezzle/govee-bluetooth/blob/fe954d3ba6914750febf7d363e4cb2d4ac829339/custom_components/govee_bluetooth/protocol.py), [power-query echo ambiguity](https://github.com/lasswellt/govee-homeassistant/blob/1bc6e2faf31da8b8fc8edb40083ee9e881a82919/custom_components/govee/api/ble_status.py).

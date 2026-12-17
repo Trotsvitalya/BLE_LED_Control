@@ -1,5 +1,6 @@
 import Foundation
 import CoreBluetooth
+import Combine
 
 struct LedDeviceItem: Identifiable, Equatable {
     let id: UUID
@@ -16,45 +17,58 @@ struct LedDeviceItem: Identifiable, Equatable {
 }
 
 final class BleLedManager: NSObject, ObservableObject {
-    @Published var devices: [LedDeviceItem] = []
-    @Published var logs: [String] = []
-    @Published var isScanning: Bool = false
-    @Published var bluetoothReady: Bool = false
+    @Published private(set) var devices: [LedDeviceItem] = []
+    @Published private(set) var logs: [String] = []
+    @Published private(set) var isScanning = false
+    @Published private(set) var bluetoothReady = false
+    @Published private(set) var statuses: [UUID: String] = [:]
+    @Published private(set) var failureReasons: [UUID: String] = [:]
+    @Published private(set) var observations: [UUID: LightObservation] = [:]
 
+    private struct Job {
+        let id: Int
+        let device: LedDeviceItem
+        let packets: [Data]
+        let key: String?
+        let queryOnly: Bool
+    }
     private var central: CBCentralManager!
     private var foundMap: [UUID: LedDeviceItem] = [:]
     private var cachedEncryptedMap: [UUID: Bool] = [:]
     private var lastDisconnectAt: [UUID: TimeInterval] = [:]
     private var scanStopWork: DispatchWorkItem?
-
-    private struct WriteJob {
-        let device: LedDeviceItem
-        let packets: [Data]
-    }
-
-    private var queue: [WriteJob] = []
+    private var queue: [Job] = []
+    private var latestJob: [UUID: Int] = [:]
+    private var nextJobID = 0
+    private var active = true
     private var busy = false
-    private var currentJob: WriteJob?
-    private var currentAttempt = 1
+    private var generation = 0
+    private var currentJob: Job?
+    private var attempt = 1
     private var activePeripheral: CBPeripheral?
+    private var disconnecting: Set<UUID> = []
     private var inspectedServices: [CBService] = []
+    private var pendingServiceReads: Set<ObjectIdentifier> = []
     private var targetChar: CBCharacteristic?
     private var playbulbEffectChar: CBCharacteristic?
-    private var pktIndex = 0
-    private var jobDone = false
-    private var timeoutWork: DispatchWorkItem?
-
-    // Govee AES session state
-    private var isGoveeChannel = false
-    private var encrypted = false
-    private var bgcHandled = false
-    private var sessionKey: [UInt8]?
-    private var ackReceived = false
     private var notifyChar: CBCharacteristic?
     private var bgcChar: CBCharacteristic?
-    /// 0 = setup, 1 = waiting e7 01 reply, 2 = waiting e7 02 ack, 3 = sending app frames
+    private var isGoveeChannel = false
+    private var encrypted = false
+    private var sessionKey: [UInt8]?
+    // 0: discovery, 1: session response, 2: session acknowledgement, 3: commands.
     private var phase = 0
-    private var handshakeFallback: DispatchWorkItem?
+    private var handshakeAckSent = false
+    private var queueWrite: (data: Data, characteristic: CBCharacteristic, control: Bool)?
+    private var waitingForWrite: CBCharacteristic?
+    private var packets: [Data] = []
+    private var packetIndex = 0
+    private var sendScheduled = false
+    private var completionScheduled = false
+    private var submittedControls = 0
+    private var timeoutWork: DispatchWorkItem?
+    private var parser = StateReadback()
+    private var receivedState = false
 
     private let goveeSvcUuid = CBUUID(string: LedPackets.GOVEE_SERVICE_UUID)
     private let mohuanSvcUuid = CBUUID(string: LedPackets.MOHUAN_SERVICE_UUID)
@@ -80,336 +94,288 @@ final class BleLedManager: NSObject, ObservableObject {
         "playbulb", "mipow"
     ]
 
+
     override init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
         appendLog(L10n.tr("status_ready"))
     }
 
-    func appendLog(_ msg: String) {
-        DispatchQueue.main.async {
-            self.logs.insert(msg, at: 0)
-            if self.logs.count > 40 {
-                self.logs = Array(self.logs.prefix(40))
-            }
-        }
+    func appendLog(_ message: String) {
+        logs.insert(message, at: 0)
+        if logs.count > 40 { logs.removeLast() }
     }
 
-    func startScan(durationSec: Double = 6.0) {
-        guard central.state == .poweredOn else {
-            appendLog(L10n.tr("enable_bt"))
-            return
-        }
-        guard !isScanning else { return }
+    func resume() { active = true }
 
-        foundMap.removeAll()
-        devices = []
+    func suspend() {
+        active = false
+        stopScan()
+        for job in queue { setStatus(job, "state_cancelled") }
+        queue.removeAll()
+        finish(reason: "reason_cancelled")
+    }
+
+    func startScan(durationSec: Double = 6) {
+        guard active, !busy, !isScanning else { return }
+        guard central.state == .poweredOn else { appendLog(L10n.tr("enable_bt")); return }
+        foundMap.removeAll(); devices = []
+        cachedEncryptedMap.removeAll(); lastDisconnectAt.removeAll()
         isScanning = true
         appendLog(String(format: L10n.tr("scanning_start"), Int(durationSec)))
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
-
-        let work = DispatchWorkItem { [weak self] in
-            self?.stopScan()
-        }
+        let work = DispatchWorkItem { [weak self] in self?.stopScan() }
         scanStopWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + durationSec, execute: work)
     }
 
     func stopScan() {
-        scanStopWork?.cancel()
-        scanStopWork = nil
+        scanStopWork?.cancel(); scanStopWork = nil
         guard isScanning else { return }
         isScanning = false
         central.stopScan()
         appendLog(String(format: L10n.tr("scanning_done"), foundMap.count))
     }
 
-    func enqueuePackets(device: LedDeviceItem, packets: [Data]) {
-        guard !packets.isEmpty else { return }
-        queue.append(WriteJob(device: device, packets: packets))
+    func refreshState(_ device: LedDeviceItem) {
+        guard StateReadback.supports(device.sku) else { return }
+        enqueuePackets(device: device, packets: StateReadback.queries, coalesceKey: "readback", queryOnly: true)
+    }
+
+    func enqueuePackets(device: LedDeviceItem, packets: [Data], coalesceKey: String? = nil, queryOnly: Bool = false) {
+        guard active, !packets.isEmpty else { return }
+        guard let live = foundMap[device.id], live.sku == device.sku else { appendLog(L10n.tr("device_offline")); return }
+        guard central.state == .poweredOn else { appendLog(L10n.tr("enable_bt")); return }
+        guard packets.count <= 96, packets.allSatisfy({ !$0.isEmpty && $0.count <= 20 }) else {
+            appendLog(L10n.tr("reason_packet")); return
+        }
+        nextJobID += 1
+        let job = Job(id: nextJobID, device: device, packets: packets, key: coalesceKey, queryOnly: queryOnly)
+        if let key = coalesceKey, let last = queue.lastIndex(where: { $0.device.id == device.id }), queue[last].key == key {
+            queue.remove(at: last)
+        }
+        latestJob[device.id] = job.id
+        guard queue.count < 64 else {
+            setStatus(job, "state_failed", reason: "reason_queue"); appendLog(L10n.tr("reason_queue")); return
+        }
+        queue.append(job)
+        setStatus(job, "state_pending")
         processNext()
     }
 
+    private func setStatus(_ job: Job, _ key: String, reason: String? = nil) {
+        guard latestJob[job.device.id] == job.id else { return }
+        statuses[job.device.id] = key
+        failureReasons[job.device.id] = reason
+    }
+
+    private func later(_ seconds: TimeInterval, _ action: @escaping (BleLedManager) -> Void) {
+        let epoch = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self = self, self.active, self.generation == epoch else { return }
+            action(self)
+        }
+    }
+
     private func processNext() {
-        guard !busy, !queue.isEmpty else { return }
+        guard active, !busy, !queue.isEmpty, central.state == .poweredOn else { return }
         let job = queue.removeFirst()
         busy = true
-
-        let minGap: TimeInterval = 1.15
-        let now = Date().timeIntervalSince1970
-        let lastDisc = lastDisconnectAt[job.device.id] ?? 0
-        let elapsed = now - lastDisc
-        let gapDelay = (lastDisc > 0 && elapsed < minGap) ? (minGap - elapsed) : 0
-
-        if isScanning {
-            stopScan()
-            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.18, gapDelay)) { [weak self] in
-                self?.connectAndSend(job: job, attempt: 1)
-            }
-        } else if gapDelay > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + gapDelay) { [weak self] in
-                self?.connectAndSend(job: job, attempt: 1)
-            }
-        } else {
-            connectAndSend(job: job, attempt: 1)
-        }
+        currentJob = job
+        attempt = 1; submittedControls = 0; generation += 1
+        stopScan()
+        let elapsed = ProcessInfo.processInfo.systemUptime - (lastDisconnectAt[job.device.id] ?? 0)
+        later(max(0.18, 1.15 - elapsed)) { $0.connect() }
     }
 
-    private func connectAndSend(job: WriteJob, attempt: Int) {
-        guard central.state == .poweredOn else {
-            appendLog(L10n.tr("enable_bt"))
-            busy = false
-            processNext()
-            return
+    private func deadline(_ seconds: TimeInterval = 15) {
+        timeoutWork?.cancel()
+        let epoch = generation
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.generation == epoch else { return }
+            self.finish(reason: "reason_timeout", retry: true)
         }
+        timeoutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
 
-        currentJob = job
-        currentAttempt = attempt
-        pktIndex = 0
-        inspectedServices = []
-        targetChar = nil
-        playbulbEffectChar = nil
-        jobDone = false
-        isGoveeChannel = false
-        encrypted = false
-        bgcHandled = false
-        sessionKey = nil
-        ackReceived = false
-        notifyChar = nil
-        bgcChar = nil
-        phase = 0
-        handshakeFallback?.cancel()
-        handshakeFallback = nil
-
+    private func connect() {
+        guard let job = currentJob, active, activePeripheral == nil else { return }
+        guard central.state == .poweredOn else { finish(reason: "enable_bt"); return }
+        let peripheral = job.device.peripheral
+        // CoreBluetooth reuses CBPeripheral objects across connections. Fence reconnects until teardown.
+        guard !disconnecting.contains(peripheral.identifier), peripheral.state == .disconnected else {
+            deadline(); return
+        }
+        activePeripheral = peripheral
+        peripheral.delegate = self
+        inspectedServices = []; pendingServiceReads.removeAll()
+        targetChar = nil; playbulbEffectChar = nil; bgcChar = nil; notifyChar = nil
+        encrypted = job.device.advEncrypted || cachedEncryptedMap[job.device.id] == true
+        isGoveeChannel = false; sessionKey = nil; phase = 0; handshakeAckSent = false
+        queueWrite = nil; waitingForWrite = nil; packets = job.packets; packetIndex = 0
+        sendScheduled = false; completionScheduled = false
+        parser = StateReadback(); receivedState = false
+        setStatus(job, "state_connecting")
         let label = attempt == 1 ? "" : String(format: L10n.tr("attempt_fmt"), attempt)
         appendLog(String(format: L10n.tr("connecting_fmt"), job.device.name, label))
-
-        let p = job.device.peripheral
-        activePeripheral = p
-        p.delegate = self
-
-        timeoutWork?.cancel()
-        let tw = DispatchWorkItem { [weak self] in
-            guard let self = self, !self.jobDone else { return }
-            self.jobDone = true
-            self.handshakeFallback?.cancel()
-            self.handshakeFallback = nil
-            self.central.cancelPeripheralConnection(p)
-            self.lastDisconnectAt[job.device.id] = Date().timeIntervalSince1970
-            if attempt < 3 {
-                self.appendLog(String(format: L10n.tr("timeout_retry"), job.device.name))
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
-                    self.connectAndSend(job: job, attempt: attempt + 1)
-                }
-            } else {
-                self.appendLog(String(format: L10n.tr("timeout_failed"), job.device.name))
-                self.busy = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    self.processNext()
-                }
-            }
-        }
-        timeoutWork = tw
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0, execute: tw)
-
-        central.connect(p, options: nil)
+        deadline()
+        central.connect(peripheral, options: nil)
     }
 
-    private func finishConnection(peripheral: CBPeripheral, retryable: Bool = false, statusCode: Int = 0) {
-        guard !jobDone else { return }
-        jobDone = true
-        timeoutWork?.cancel()
-        timeoutWork = nil
-        handshakeFallback?.cancel()
-        handshakeFallback = nil
-        central.cancelPeripheralConnection(peripheral)
-        lastDisconnectAt[peripheral.identifier] = Date().timeIntervalSince1970
-
-        if retryable, let job = currentJob, currentAttempt < 3 {
-            appendLog(String(format: L10n.tr("retry_status_fmt"), job.device.name, statusCode, currentAttempt + 1))
-            let nextAttempt = currentAttempt + 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) { [weak self] in
-                self?.connectAndSend(job: job, attempt: nextAttempt)
-            }
-        } else {
-            busy = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-                self?.processNext()
+    private func finish(reason: String? = nil, retry: Bool = false, completed: Bool = false) {
+        generation += 1
+        timeoutWork?.cancel(); timeoutWork = nil
+        if let peripheral = activePeripheral {
+            activePeripheral = nil; peripheral.delegate = nil
+            lastDisconnectAt[peripheral.identifier] = ProcessInfo.processInfo.systemUptime
+            if peripheral.state != .disconnected {
+                disconnecting.insert(peripheral.identifier)
+                central.cancelPeripheralConnection(peripheral)
             }
         }
-    }
-
-    private func sendNextPacket(peripheral: CBPeripheral) {
-        guard !jobDone, phase == 3 else { return }
-        guard let job = currentJob, let baseChar = targetChar else {
-            finishConnection(peripheral: peripheral)
+        sessionKey = nil; queueWrite = nil; waitingForWrite = nil
+        guard let job = currentJob else { busy = false; return }
+        if let reason = reason { appendLog("\(job.device.name): \(L10n.tr(reason))") }
+        if retry && submittedControls == 0 && attempt < 3 && active {
+            attempt += 1
+            setStatus(job, "state_retrying")
+            later(1.15) { $0.connect() }
             return
         }
-        if pktIndex >= job.packets.count {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
-                guard let self = self, !self.jobDone else { return }
-                let tag: String
-                if self.sessionKey != nil && self.ackReceived {
-                    tag = " [AES✓]"
-                } else if self.sessionKey != nil {
-                    tag = " [AES]"
-                } else {
-                    tag = ""
-                }
-                self.appendLog(String(format: L10n.tr("ok_packets"), job.device.name, job.packets.count) + tag)
-                self.finishConnection(peripheral: peripheral)
-            }
+        let result: String
+        if completed { result = job.queryOnly ? (receivedState ? "state_queried" : "state_no_reply") : "state_sent" }
+        else if submittedControls > 0 { result = "state_uncertain" }
+        else { result = reason == "reason_cancelled" ? "state_cancelled" : "state_failed" }
+        setStatus(job, result, reason: reason)
+        if result == "state_uncertain" { appendLog("\(job.device.name): \(L10n.tr(result))") }
+        currentJob = nil; busy = false
+        if active { later(0.25) { $0.processNext() } }
+    }
+
+    private func owns(_ peripheral: CBPeripheral) -> Bool { active && activePeripheral === peripheral }
+
+    private func scheduleSend(after delay: TimeInterval) {
+        guard !sendScheduled else { return }
+        sendScheduled = true
+        later(delay) {
+            $0.sendScheduled = false
+            $0.sendNext()
+        }
+    }
+
+    private func sendNext() {
+        guard let peripheral = activePeripheral, phase == 3, queueWrite == nil, waitingForWrite == nil else { return }
+        if packetIndex == packets.count {
+            guard !completionScheduled else { return }
+            completionScheduled = true
+            later(currentJob?.queryOnly == true ? 1.2 : 0.55) { $0.finish(completed: true) }
             return
         }
-
-        let plain = job.packets[pktIndex]
-        pktIndex += 1
-        let data: Data
-        if isGoveeChannel, let key = sessionKey, plain.count == 20 {
-            data = GoveeCrypto.encrypt(plain, key: key)
-        } else {
-            data = plain
-        }
-
-        let ch: CBCharacteristic
-        if job.device.spec.scheme == "playbulb", data.count == 8, let fxChar = playbulbEffectChar {
-            ch = fxChar
-        } else {
-            ch = baseChar
-        }
-
-        let writeType = writeTypeFor(ch, scheme: job.device.spec.scheme)
-        peripheral.writeValue(data, for: ch, type: writeType)
-        if writeType == .withoutResponse {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
-                self?.sendNextPacket(peripheral: peripheral)
-            }
-        }
+        let plain = packets[packetIndex]
+        let characteristic = currentJob?.device.spec.scheme == "playbulb" && plain.count == 8
+            ? playbulbEffectChar : targetChar
+        guard let characteristic = characteristic else { finish(reason: "reason_characteristic"); return }
+        let data = isGoveeChannel && plain.count == 20 ? sessionKey.map { GoveeCrypto.encrypt(plain, key: $0) } ?? plain : plain
+        packetIndex += 1
+        queueWrite = (data, characteristic, currentJob?.queryOnly != true)
+        flushWrite(peripheral)
     }
 
-    private func writeTypeFor(_ ch: CBCharacteristic, scheme: String = "") -> CBCharacteristicWriteType {
-        let preferNoResp = isGoveeChannel || [
-            "mohuan", "mohuan_m", "banlanx", "banlanx601", "banlanx60x", "banlanx630", "sp110e"
-        ].contains(scheme)
-        if preferNoResp && ch.properties.contains(.writeWithoutResponse) {
-            return .withoutResponse
-        }
-        return ch.properties.contains(.write) ? .withResponse : .withoutResponse
+    private func flushWrite(_ peripheral: CBPeripheral) {
+        guard owns(peripheral), waitingForWrite == nil, let write = queueWrite else { return }
+        let type: CBCharacteristicWriteType
+        let fastSchemes = ["mohuan", "mohuan_m", "banlanx", "banlanx601", "banlanx60x", "banlanx630", "sp110e"]
+        let prefersNoResponse = currentJob?.queryOnly != true && (isGoveeChannel || fastSchemes.contains(currentJob?.device.spec.scheme ?? ""))
+        if prefersNoResponse && write.characteristic.properties.contains(.writeWithoutResponse) { type = .withoutResponse }
+        else if write.characteristic.properties.contains(.write) { type = .withResponse }
+        else if write.characteristic.properties.contains(.writeWithoutResponse) { type = .withoutResponse }
+        else { finish(reason: "reason_characteristic"); return }
+        guard write.data.count <= peripheral.maximumWriteValueLength(for: type) else { finish(reason: "reason_packet"); return }
+        if type == .withoutResponse && !peripheral.canSendWriteWithoutResponse { return }
+        queueWrite = nil
+        if type == .withResponse { waitingForWrite = write.characteristic }
+        if write.control { submittedControls += 1 }
+        peripheral.writeValue(write.data, for: write.characteristic, type: type)
+        deadline()
+        if type == .withoutResponse && phase == 3 { scheduleSend(after: 0.22) }
     }
 
-    private func writeRaw(peripheral: CBPeripheral, data: Data) {
-        guard let ch = targetChar else { return }
-        peripheral.writeValue(data, for: ch, type: writeTypeFor(ch))
+    private func queueSetup(_ data: Data, on peripheral: CBPeripheral) {
+        guard let characteristic = targetChar, queueWrite == nil else { finish(reason: "reason_characteristic"); return }
+        queueWrite = (data, characteristic, false)
+        flushWrite(peripheral)
     }
 
-    fileprivate func enableNotify(peripheral: CBPeripheral) {
-        guard !jobDone else { return }
-        if let nc = notifyChar, nc.properties.contains(.notify) || nc.properties.contains(.indicate) {
-            peripheral.setNotifyValue(true, for: nc)
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-                self?.afterNotifyReady(peripheral: peripheral)
-            }
-        }
+    private func handshakeAck(_ peripheral: CBPeripheral) {
+        guard phase == 2, !handshakeAckSent, waitingForWrite == nil, queueWrite == nil else { return }
+        handshakeAckSent = true
+        queueSetup(GoveeCrypto.handshakeStep2(), on: peripheral)
     }
 
-    fileprivate func afterNotifyReady(peripheral: CBPeripheral) {
-        guard !jobDone, phase == 0 else { return }
-        if isGoveeChannel && encrypted {
-            phase = 1
-            writeRaw(peripheral: peripheral, data: GoveeCrypto.handshakeStep1())
-            let fb = DispatchWorkItem { [weak self] in
-                guard let self = self, self.phase == 1, let job = self.currentJob else { return }
-                self.appendLog("\(job.device.name): no e7 handshake reply, sending plaintext")
-                self.encrypted = false
-                self.startSending(peripheral: peripheral)
-            }
-            handshakeFallback = fb
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0, execute: fb)
-        } else {
-            startSending(peripheral: peripheral)
-        }
-    }
-
-    fileprivate func startSending(peripheral: CBPeripheral) {
-        guard !jobDone, phase != 3 else { return }
-        handshakeFallback?.cancel()
-        handshakeFallback = nil
+    private func beginSending() {
         phase = 3
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            self?.sendNextPacket(peripheral: peripheral)
+        scheduleSend(after: 0.15)
+    }
+
+    private func enableNotify(_ peripheral: CBPeripheral) {
+        if let characteristic = notifyChar, characteristic.properties.contains(.notify) || characteristic.properties.contains(.indicate) {
+            peripheral.setNotifyValue(true, for: characteristic)
+        } else if encrypted || currentJob?.queryOnly == true {
+            finish(reason: "reason_notify")
+        } else {
+            beginSending()
         }
     }
 
-    fileprivate func handleBgc(peripheral: CBPeripheral, value: Data?, error: Error?) {
-        guard !jobDone, phase == 0, !bgcHandled else { return }
-        bgcHandled = true
-        if error == nil {
-            switch GoveeCrypto.bgcEncryptVersion(value) {
-            case 1:
-                encrypted = true
-                cachedEncryptedMap[peripheral.identifier] = true
-            case 2:
-                if let job = currentJob {
-                    appendLog("\(job.device.name): AES-GCM (v2) not supported, trying plaintext")
-                }
-                encrypted = false
-            default:
-                break
-            }
+    private func handleMetadata(_ peripheral: CBPeripheral, data: Data?) {
+        guard let data = data, data.count >= 2 else { finish(reason: "reason_metadata"); return }
+        let bytes = [UInt8](data)
+        guard (1...2).contains(bytes[0]) else { finish(reason: "reason_metadata"); return }
+        switch bytes[1] {
+        case 0: if encrypted { finish(reason: "reason_metadata"); return }
+        case 1: encrypted = true
+        case 2: finish(reason: "reason_encryption_v2"); return
+        default: finish(reason: "reason_encryption"); return
         }
-        enableNotify(peripheral: peripheral)
+        enableNotify(peripheral)
     }
 
-    fileprivate func handleNotify(peripheral: CBPeripheral, value: Data?) {
-        guard !jobDone, let value = value else { return }
+    private func handleNotify(_ peripheral: CBPeripheral, data: Data) {
         switch phase {
         case 1:
-            guard let key = GoveeCrypto.parseSessionKey(value) else { return }
-            sessionKey = key
-            handshakeFallback?.cancel()
-            phase = 2
-            writeRaw(peripheral: peripheral, data: GoveeCrypto.handshakeStep2())
-            let fb = DispatchWorkItem { [weak self] in
-                self?.startSending(peripheral: peripheral)
-            }
-            handshakeFallback = fb
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: fb)
+            guard data.count == 20, let key = GoveeCrypto.parseSessionKey(data) else { return }
+            sessionKey = key; phase = 2
+            handshakeAck(peripheral)
+            later(4) { if $0.phase == 2 { $0.finish(reason: "reason_handshake") } }
         case 2:
-            if GoveeCrypto.isStep2Ack(value) {
-                startSending(peripheral: peripheral)
-            }
+            if handshakeAckSent && data.count == 20 && GoveeCrypto.isStep2Ack(data) { beginSending() }
         case 3:
-            if let key = sessionKey, value.count >= 20 {
-                let plain = GoveeCrypto.decrypt(value, key: key)
-                if plain[0] == 0x33 || plain[0] == 0xA3 {
-                    ackReceived = true
-                }
+            if currentJob?.queryOnly == true, sessionKey == nil, let state = parser.accept(data) {
+                receivedState = true
+                observations[peripheral.identifier] = state
             }
-        default:
-            break
+        default: break
         }
     }
 }
 
 extension BleLedManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        bluetoothReady = (central.state == .poweredOn)
-        if central.state == .poweredOn {
-            if devices.isEmpty && !isScanning {
-                startScan()
-            }
-        } else {
-            appendLog(L10n.tr("enable_bt"))
+        bluetoothReady = central.state == .poweredOn
+        if bluetoothReady && active && devices.isEmpty { startScan() }
+        if !bluetoothReady {
+            stopScan()
+            for job in queue { setStatus(job, "state_cancelled") }
+            queue.removeAll(); finish(reason: currentJob == nil ? nil : "enable_bt")
+            disconnecting.removeAll()
+            foundMap.removeAll(); devices = []
         }
     }
 
-    func centralManager(
-        _ central: CBCentralManager,
-        didDiscover peripheral: CBPeripheral,
-        advertisementData: [String: Any],
-        rssi RSSI: NSNumber
-    ) {
+    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                        advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard active, isScanning, foundMap.count < 256 || foundMap[peripheral.identifier] != nil else { return }
         let advName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? ""
         let low = advName.lowercased()
 
@@ -460,52 +426,49 @@ extension BleLedManager: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        guard !jobDone else { return }
+        guard owns(peripheral) else {
+            if disconnecting.contains(peripheral.identifier) { central.cancelPeripheralConnection(peripheral) }
+            return
+        }
+        deadline()
         peripheral.discoverServices(nil)
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        guard !jobDone else { return }
-        finishConnection(peripheral: peripheral, retryable: true, statusCode: (error as NSError?)?.code ?? -1)
+        disconnected(peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        guard !jobDone else { return }
-        if pktIndex == 0, let err = error as NSError? {
-            finishConnection(peripheral: peripheral, retryable: true, statusCode: err.code)
-        } else if let job = currentJob {
-            let code = (error as NSError?)?.code ?? 0
-            appendLog(String(format: L10n.tr("disconnected_fmt"), job.device.name, code))
-            finishConnection(peripheral: peripheral)
+        disconnected(peripheral)
+    }
+
+    private func disconnected(_ peripheral: CBPeripheral) {
+        if disconnecting.remove(peripheral.identifier) != nil {
+            if activePeripheral == nil, currentJob?.device.id == peripheral.identifier {
+                timeoutWork?.cancel()
+                later(1.15) { if $0.activePeripheral == nil { $0.connect() } }
+            }
+        } else if owns(peripheral) {
+            finish(reason: "reason_connection", retry: true)
         }
     }
 }
 
 extension BleLedManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        guard !jobDone else { return }
-        if let err = error as NSError?, let job = currentJob {
-            appendLog(String(format: L10n.tr("services_err_fmt"), job.device.name, err.code))
-            finishConnection(peripheral: peripheral, retryable: true, statusCode: err.code)
-            return
+        guard owns(peripheral) else { return }
+        guard error == nil, let services = peripheral.services, !services.isEmpty else {
+            finish(reason: "reason_services", retry: true); return
         }
-        guard let services = peripheral.services, !services.isEmpty else {
-            finishConnection(peripheral: peripheral)
-            return
-        }
-        // Scope to Govee 1910 service when present so CoreBluetooth avoids OTA 1912 (duplicate 2b12) & restricted services
-        if let firstGovee = services.first(where: { $0.uuid == goveeSvcUuid }) {
-            inspectedServices = [firstGovee]
-        } else {
-            inspectedServices = services
-        }
-        for svc in inspectedServices {
-            peripheral.discoverCharacteristics(nil, for: svc)
-        }
+        inspectedServices = services.first(where: { $0.uuid == goveeSvcUuid }).map { [$0] } ?? services
+        pendingServiceReads = Set(inspectedServices.map { ObjectIdentifier($0) })
+        for service in inspectedServices { peripheral.discoverCharacteristics(nil, for: service) }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard !jobDone, targetChar == nil, let job = currentJob else { return }
+        guard owns(peripheral), targetChar == nil, let job = currentJob,
+              pendingServiceReads.remove(ObjectIdentifier(service)) != nil else { return }
+        guard pendingServiceReads.isEmpty else { return }
         let servicesToScan = inspectedServices.isEmpty ? (peripheral.services ?? []) : inspectedServices
         let allChars = servicesToScan.flatMap { $0.characteristics ?? [] }
 
@@ -544,63 +507,49 @@ extension BleLedManager: CBPeripheralDelegate {
                 ?? allChars.first { $0.uuid == lotusWrite }
         }
 
-        guard let foundChar = ch else {
-            let allDiscovered = servicesToScan.allSatisfy { $0.characteristics != nil }
-            if allDiscovered {
-                let svcs = (peripheral.services ?? []).map { $0.uuid.uuidString }.joined(separator: ",")
-                appendLog("\(String(format: L10n.tr("char_not_found"), job.device.name)) [\(svcs)]")
-                finishConnection(peripheral: peripheral)
-            }
-            return
+        guard let found = ch else { finish(reason: "reason_characteristic"); return }
+        targetChar = found
+        isGoveeChannel = found.uuid == CBUUID(string: LedPackets.GOVEE_WRITE_UUID)
+        if job.queryOnly && !isGoveeChannel { finish(reason: "reason_characteristic"); return }
+        if encrypted && !isGoveeChannel { finish(reason: "reason_encryption"); return }
+        let scoped = found.service?.characteristics ?? []
+        let notifyUUID = CBUUID(string: isGoveeChannel ? LedPackets.GOVEE_NOTIFY_UUID : LedPackets.LOTUS_NOTIFY_UUID)
+        notifyChar = scoped.first { $0.uuid == notifyUUID }
+        if isGoveeChannel, let metadata = scoped.first(where: { $0.uuid == CBUUID(string: GoveeCrypto.BGC_INFO_UUID) }) {
+            guard metadata.properties.contains(.read) else { finish(reason: "reason_metadata"); return }
+            bgcChar = metadata; peripheral.readValue(for: metadata); return
         }
-
-        targetChar = foundChar
-        isGoveeChannel = foundChar.uuid == CBUUID(string: LedPackets.GOVEE_WRITE_UUID)
-
-        let goveeNotify = CBUUID(string: LedPackets.GOVEE_NOTIFY_UUID)
-        let lotusNotify = CBUUID(string: LedPackets.LOTUS_NOTIFY_UUID)
-        let scopedChars = foundChar.service?.characteristics ?? allChars
-        notifyChar = scopedChars.first(where: { $0.uuid == goveeNotify })
-            ?? allChars.first(where: { $0.uuid == lotusNotify })
-
-        if isGoveeChannel {
-            encrypted = job.device.advEncrypted || (cachedEncryptedMap[peripheral.identifier] ?? false)
-            let bgcUuid = CBUUID(string: GoveeCrypto.BGC_INFO_UUID)
-            if let bgc = scopedChars.first(where: { $0.uuid == bgcUuid }), bgc.properties.contains(.read) {
-                bgcChar = bgc
-                peripheral.readValue(for: bgc)
-                return
-            }
-        }
-        enableNotify(peripheral: peripheral)
+        enableNotify(peripheral)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        guard !jobDone else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
-            self?.afterNotifyReady(peripheral: peripheral)
-        }
+        guard owns(peripheral), characteristic === notifyChar, phase == 0 else { return }
+        guard error == nil, characteristic.isNotifying else { finish(reason: "reason_cccd"); return }
+        if currentJob?.queryOnly == true && encrypted { finish(reason: "reason_encryption"); return }
+        if encrypted {
+            phase = 1
+            queueSetup(GoveeCrypto.handshakeStep1(), on: peripheral)
+            later(4) { if $0.phase == 1 { $0.finish(reason: "reason_handshake") } }
+        } else { beginSending() }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard !jobDone else { return }
-        if let bgc = bgcChar, characteristic.uuid == bgc.uuid, phase == 0 {
-            handleBgc(peripheral: peripheral, value: characteristic.value, error: error)
-            return
-        }
-        if let nc = notifyChar, characteristic.uuid == nc.uuid {
-            handleNotify(peripheral: peripheral, value: characteristic.value)
+        guard owns(peripheral) else { return }
+        if characteristic === bgcChar && phase == 0 {
+            bgcChar = nil
+            handleMetadata(peripheral, data: error == nil ? characteristic.value : nil)
+        } else if characteristic === notifyChar, error == nil, let data = characteristic.value {
+            handleNotify(peripheral, data: data)
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard !jobDone, let job = currentJob else { return }
-        if let err = error as NSError? {
-            appendLog(String(format: L10n.tr("write_status_fmt"), job.device.name, err.code))
-        }
-        guard phase == 3 else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
-            self?.sendNextPacket(peripheral: peripheral)
-        }
+        guard owns(peripheral), characteristic === waitingForWrite else { return }
+        waitingForWrite = nil
+        guard error == nil else { finish(reason: "reason_write"); return }
+        if phase == 2 { handshakeAck(peripheral) }
+        if phase == 3 { scheduleSend(after: 0.22) }
     }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) { flushWrite(peripheral) }
 }

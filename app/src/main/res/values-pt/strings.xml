@@ -4,7 +4,6 @@
     <string name="quick_control_all">Controle rápido (todos)</string>
     <string name="btn_on">Ligar</string>
     <string name="btn_off">Deslig.</string>
-    <string name="btn_red">Verm.</string>
     <string name="btn_rainbow">Arco-íris</string>
     <string name="btn_scan">Escanear BLE</string>
     <string name="btn_scenes">Cenas</string>
@@ -22,15 +21,6 @@
     <string name="scanning_done">Concluído. Encontrados: %d</string>
     <string name="connecting_fmt">Conectando a %1$s%2$s…</string>
     <string name="attempt_fmt"> (tentativa %d/3)</string>
-    <string name="timeout_retry">%s: tempo esgotado, tentando…</string>
-    <string name="timeout_failed">%s: falha ao conectar (timeout)</string>
-    <string name="retry_status_fmt">%1$s: status=%2$d, tentativa (%3$d/3)…</string>
-    <string name="disconnected_fmt">%1$s: desconectado (status=%2$d)</string>
-    <string name="services_err_fmt">%1$s: erro de serviços (%2$d)</string>
-    <string name="char_not_found">%s: característica não encontrada</string>
-    <string name="ok_packets">%1$s: OK (%2$d pac.)</string>
-    <string name="write_err_pkt">%1$s: erro ao gravar pacote #%2$d</string>
-    <string name="write_status_fmt">%1$s: status de gravação=%2$d</string>
     <string name="color_dialog_title">%s — Cor (HSV / RGB)</string>
     <string name="hue_label">Matiz (Hue)</string>
     <string name="sat_label">Saturação</string>
@@ -41,4 +31,48 @@
     <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
     <string name="lang_dialog_title">Idioma</string>
     <string name="lang_system">Padrão do sistema</string>
+    <string name="tab_scan">Buscar</string>
+    <string name="tab_saved">Meus dispositivos</string>
+    <string name="tab_settings">Configurações</string>
+    <string name="about_title">Sobre o aplicativo</string>
+    <string name="about_body">Controle local de luzes por Bluetooth. Sem nuvem, contas ou rastreamento. Suas luzes. Seu controle.</string>
+    <string name="save_device">Salvar dispositivo</string>
+    <string name="edit_device">Renomear ou remover</string>
+    <string name="device_name">Nome do dispositivo</string>
+    <string name="remove_device">Remover dos meus dispositivos</string>
+    <string name="saved_empty">Salve uma luz na aba Buscar.</string>
+    <string name="device_offline">Não encontrado por perto. Busque novamente.</string>
+    <string name="name_invalid">Use 1–40 caracteres. Limite: 256 dispositivos.</string>
+    <string name="refresh_state">Atualizar estado</string>
+    <string name="state_unknown">Estado desconhecido</string>
+    <string name="state_pending">Na fila</string>
+    <string name="state_connecting">Conectando</string>
+    <string name="state_retrying">Tentando reconectar</string>
+    <string name="state_sent">Enviado; execução não confirmada</string>
+    <string name="state_uncertain">Resultado incerto; alguns comandos podem ter sido aplicados</string>
+    <string name="state_failed">Falha antes de enviar comandos de controle</string>
+    <string name="state_cancelled">Cancelado</string>
+    <string name="state_queried">Estado solicitado; última observação abaixo</string>
+    <string name="reason_cancelled">Sessão encerrada</string>
+    <string name="reason_scan">Falha na busca Bluetooth</string>
+    <string name="reason_packet">Sequência de comandos inválida</string>
+    <string name="reason_queue">Fila de comandos cheia</string>
+    <string name="reason_timeout">Tempo de resposta Bluetooth esgotado</string>
+    <string name="reason_connection">Conexão Bluetooth interrompida</string>
+    <string name="reason_services">Serviços Bluetooth não encontrados</string>
+    <string name="reason_characteristic">Canal de escrita compatível não encontrado</string>
+    <string name="reason_metadata">Dados de criptografia inválidos ou conflitantes</string>
+    <string name="reason_encryption">Criptografia necessária não suportada</string>
+    <string name="reason_encryption_v2">AES-GCM v2 não é suportado</string>
+    <string name="reason_notify">Notificações de estado indisponíveis</string>
+    <string name="reason_cccd">Falha na assinatura de notificações</string>
+    <string name="reason_handshake">Sessão criptografada não confirmada</string>
+    <string name="reason_write">Bluetooth rejeitou um pacote</string>
+    <string name="segment_limit">A quantidade de segmentos excede o comando. Predefinições por zona indisponíveis.</string>
+    <string name="observed_at">Última observação: %1$s</string>
+    <string name="observed_values">Energia: %1$s · Brilho (raw): %2$s · RGB: %3$s · Modo: %4$s · Firmware: %5$s</string>
+    <string name="saved_scope">Controle de dispositivos salvos próximos</string>
+    <string name="state_no_reply">Nenhuma resposta de estado válida foi recebida</string>
+    <string name="about_version">%1$s · %2$s</string>
+    <string name="status_lines">%1$s\n%2$s</string>
 </resources>

@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="-0.02"
-                android:text="BLE LED Control"
+                android:text="@string/app_name"
                 android:textColor="#F8FAFC"
                 android:textSize="26sp"
                 android:textStyle="bold" />
@@ -42,22 +42,6 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/btnLang"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_icon_glow"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingStart="10dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="6dp"
-            android:text="🌐 EN"
-            android:textColor="#F8FAFC"
-            android:textSize="12sp"
-            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -73,8 +57,9 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Primary Control Card (Reference-inspired) -->
+    <!-- Device pages share the scan and control panel. -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/quickPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="14dp"
@@ -94,12 +79,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
+                android:id="@+id/scopeLabel"
                 android:text="@string/quick_control_all"
                 android:textColor="#8E95A2"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <!-- Uniform 4-button row (no text wrapping) -->
+            <!-- Quick actions -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -153,29 +139,6 @@
                     app:backgroundTint="#22262E"
                     app:cornerRadius="12dp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAllRed"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:singleLine="true"
-                    android:text="@string/btn_red"
-                    android:textAllCaps="false"
-                    android:textColor="#FCA5A5"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="#2B181C"
-                    app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnAllRainbow"
@@ -245,6 +208,22 @@
         android:clipToPadding="false"
         android:paddingBottom="6dp" />
 
+    <ScrollView android:id="@+id/settingsPage"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:visibility="gone" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingTop="8dp">
+            <Button android:id="@+id/btnLang" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/lang_dialog_title" android:textAllCaps="false" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:text="@string/about_title" android:textColor="#F8FAFC" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/aboutVersion" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:textColor="#B7F300" android:textSize="14sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="@string/about_body" android:textColor="#F8FAFC" android:textSize="16sp" />
+        </LinearLayout>
+    </ScrollView>
+
     <!-- Bottom Status Pill -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
@@ -271,4 +250,9 @@
             android:textSize="12sp" />
     </com.google.android.material.card.MaterialCardView>
 
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomTabs" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:background="#16181D" app:itemIconTint="@color/tab_icon" app:labelVisibilityMode="unlabeled"
+        app:menu="@menu/device_tabs" />
 </LinearLayout>

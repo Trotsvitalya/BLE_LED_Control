@@ -568,7 +568,23 @@ enum LedPackets {
         ]
     }
 
+    static func segmentWidth(_ scheme: String) -> Int {
+        switch scheme {
+        case "h61a8": return 16
+        case "h60a6", "h3010": return 24
+        case "h6061": return 32
+        default: return 0
+        }
+    }
+
+    static func addressable(_ spec: LedModelSpec) -> Bool {
+        spec.segments > 0 && spec.segments <= segmentWidth(spec.scheme)
+    }
+
     static func colorFramesForSpec(r: Int, g: Int, b: Int, spec: LedModelSpec, maskOverride: Int? = nil) -> [Data] {
+        if let mask = maskOverride {
+            guard addressable(spec), mask > 0, mask < (1 << spec.segments) else { return [] }
+        }
         let rc = clamp(r, 0, 255)
         let gc = clamp(g, 0, 255)
         let bc = clamp(b, 0, 255)
@@ -619,7 +635,7 @@ enum LedPackets {
     }
 
     static func colorForSpec(r: Int, g: Int, b: Int, spec: LedModelSpec, maskOverride: Int? = nil) -> Data {
-        colorFramesForSpec(r: r, g: g, b: b, spec: spec, maskOverride: maskOverride).first!
+        colorFramesForSpec(r: r, g: g, b: b, spec: spec, maskOverride: maskOverride).first ?? Data()
     }
 
     static func rainbowForSpec(_ spec: LedModelSpec) -> [Data] {
@@ -644,8 +660,8 @@ enum LedPackets {
             if spec.segments <= 1 || !["h60a6", "h61a8", "h3010", "h6061"].contains(spec.scheme) {
                 return [sceneLegacy(sceneId: 0x11)]
             }
-            let maxSegs = spec.scheme == "h61a8" ? 16 : 24
-            let n = min(spec.segments, maxSegs)
+            guard addressable(spec) else { return [] }
+            let n = spec.segments
             var out: [Data] = []
             for idx in 0..<n {
                 let rgb = hsvToRgb(h: Double(idx) * 360.0 / Double(n), s: 1.0, v: 1.0)

@@ -79,6 +79,16 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <Button android:id="@+id/btnSaveDevice" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textAllCaps="false" android:text="@string/save_device" />
+        <TextView android:id="@+id/deviceStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#F8FAFC" android:textSize="13sp" />
+        <TextView android:id="@+id/deviceObservation" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textColor="#A0A8B5" android:textSize="12sp" />
+        <Button android:id="@+id/btnRefreshState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textAllCaps="false" android:text="@string/refresh_state" />
+        <LinearLayout android:id="@+id/deviceControls" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical">
         <!-- Action Buttons Row (all single-line, uniform 40dp height) -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -401,5 +411,6 @@
                 android:thumb="@drawable/bg_thumb" />
         </LinearLayout>
 
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

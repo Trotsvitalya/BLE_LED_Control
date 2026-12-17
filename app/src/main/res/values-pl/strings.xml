@@ -4,7 +4,6 @@
     <string name="quick_control_all">Szybkie sterowanie (wszystkie)</string>
     <string name="btn_on">Włącz</string>
     <string name="btn_off">Wyłącz</string>
-    <string name="btn_red">Czerw.</string>
     <string name="btn_rainbow">Tęcza</string>
     <string name="btn_scan">Skanuj BLE</string>
     <string name="btn_scenes">Sceny</string>
@@ -22,15 +21,6 @@
     <string name="scanning_done">Zakończono. Znaleziono: %d</string>
     <string name="connecting_fmt">Łączenie z %1$s%2$s…</string>
     <string name="attempt_fmt"> (próba %d/3)</string>
-    <string name="timeout_retry">%s: przekroczono czas, ponawiam…</string>
-    <string name="timeout_failed">%s: nie udało się połączyć</string>
-    <string name="retry_status_fmt">%1$s: status=%2$d, próba (%3$d/3)…</string>
-    <string name="disconnected_fmt">%1$s: rozłączono (status=%2$d)</string>
-    <string name="services_err_fmt">%1$s: błąd usług (%2$d)</string>
-    <string name="char_not_found">%s: nie znaleziono charakterystyki</string>
-    <string name="ok_packets">%1$s: OK (%2$d pak.)</string>
-    <string name="write_err_pkt">%1$s: błąd zapisu pakietu #%2$d</string>
-    <string name="write_status_fmt">%1$s: status zapisu=%2$d</string>
     <string name="color_dialog_title">%s — Kolor (HSV / RGB)</string>
     <string name="hue_label">Odcień (Hue)</string>
     <string name="sat_label">Nasycenie</string>
@@ -41,4 +31,48 @@
     <string name="rgbic_title">%1$s — RGBIC (%2$d seg)</string>
     <string name="lang_dialog_title">Język aplikacji</string>
     <string name="lang_system">Domyślny systemowy</string>
+    <string name="tab_scan">Szukaj</string>
+    <string name="tab_saved">Moje urządzenia</string>
+    <string name="tab_settings">Ustawienia</string>
+    <string name="about_title">O aplikacji</string>
+    <string name="about_body">Lokalne sterowanie światłem przez Bluetooth. Bez chmury, kont i śledzenia. Twoje światła. Twoja kontrola.</string>
+    <string name="save_device">Zapisz urządzenie</string>
+    <string name="edit_device">Zmień nazwę lub usuń</string>
+    <string name="device_name">Nazwa urządzenia</string>
+    <string name="remove_device">Usuń z moich urządzeń</string>
+    <string name="saved_empty">Zapisz lampę w zakładce Szukaj.</string>
+    <string name="device_offline">Nie znaleziono w pobliżu. Wyszukaj ponownie.</string>
+    <string name="name_invalid">Użyj 1–40 znaków. Limit: 256 urządzeń.</string>
+    <string name="refresh_state">Odśwież stan</string>
+    <string name="state_unknown">Stan nieznany</string>
+    <string name="state_pending">W kolejce</string>
+    <string name="state_connecting">Łączenie</string>
+    <string name="state_retrying">Ponowne łączenie</string>
+    <string name="state_sent">Wysłano; wykonanie niepotwierdzone</string>
+    <string name="state_uncertain">Wynik niepewny; część poleceń mogła zostać wykonana</string>
+    <string name="state_failed">Błąd przed wysłaniem poleceń</string>
+    <string name="state_cancelled">Anulowano</string>
+    <string name="state_queried">Zapytano o stan; ostatni odczyt poniżej</string>
+    <string name="reason_cancelled">Sesja zakończona</string>
+    <string name="reason_scan">Błąd wyszukiwania Bluetooth</string>
+    <string name="reason_packet">Nieprawidłowa sekwencja poleceń</string>
+    <string name="reason_queue">Kolejka poleceń pełna</string>
+    <string name="reason_timeout">Przekroczono czas odpowiedzi Bluetooth</string>
+    <string name="reason_connection">Połączenie Bluetooth przerwane</string>
+    <string name="reason_services">Nie znaleziono usług Bluetooth</string>
+    <string name="reason_characteristic">Nie znaleziono zgodnego kanału zapisu</string>
+    <string name="reason_metadata">Nieprawidłowe lub sprzeczne dane szyfrowania</string>
+    <string name="reason_encryption">Wymagane szyfrowanie nieobsługiwane</string>
+    <string name="reason_encryption_v2">AES-GCM v2 nie jest obsługiwane</string>
+    <string name="reason_notify">Powiadomienia o stanie niedostępne</string>
+    <string name="reason_cccd">Błąd subskrypcji powiadomień</string>
+    <string name="reason_handshake">Zaszyfrowana sesja niepotwierdzona</string>
+    <string name="reason_write">Bluetooth odrzucił pakiet</string>
+    <string name="segment_limit">Liczba segmentów przekracza zakres polecenia. Presety stref niedostępne.</string>
+    <string name="observed_at">Ostatni odczyt: %1$s</string>
+    <string name="observed_values">Zasilanie: %1$s · Jasność (raw): %2$s · RGB: %3$s · Tryb: %4$s · Firmware: %5$s</string>
+    <string name="saved_scope">Sterowanie zapisanymi urządzeniami w pobliżu</string>
+    <string name="state_no_reply">Nie otrzymano prawidłowej odpowiedzi o stanie</string>
+    <string name="about_version">%1$s · %2$s</string>
+    <string name="status_lines">%1$s\n%2$s</string>
 </resources>

@@ -107,7 +107,11 @@ class LedProtocolVerificationTest {
                 }
             }
             val rainbowFrames = GoveePackets.rainbowForSpec(spec)
-            assertTrue("$sku rainbow empty", rainbowFrames.isNotEmpty())
+            if (spec.segments > 1 && SegmentPolicy.width(spec.scheme) > 0 && !SegmentPolicy.addressable(spec)) {
+                assertTrue("$sku must not advertise partially addressable rainbow", rainbowFrames.isEmpty())
+            } else {
+                assertTrue("$sku rainbow empty", rainbowFrames.isNotEmpty())
+            }
             rainbowFrames.forEachIndexed { idx, frame ->
                 assertValid20ByteXorFrame(frame, "$sku rainbow[$idx]")
             }
